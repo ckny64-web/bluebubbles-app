@@ -33,7 +33,7 @@ class FCMData {
     );
   }
 
-  FCMData save() {
+  Future<FCMData> save({bool wait = false}) async {
     if (isNull) return this;
     Future.delayed(Duration.zero, () async {
       await ss.prefs.setString('projectID', projectID!);
@@ -46,7 +46,7 @@ class FCMData {
     return this;
   }
 
-  static void deleteFcmData() async {
+  static Future<void> deleteFcmData() async {
     await ss.prefs.remove('projectID');
     await ss.prefs.remove('storageBucket');
     await ss.prefs.remove('apiKey');

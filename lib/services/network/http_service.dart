@@ -4,7 +4,8 @@ import 'package:bluebubbles/utils/logger/logger.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
-import 'package:native_dio_adapter/native_dio_adapter.dart';
+import 'package:native_dio_adapter/native_dio_adapter.dart'
+    if (dart.library.html) 'package:bluebubbles/services/network/native_adapter_web.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart' hide Response, FormData, MultipartFile;

@@ -2,7 +2,9 @@ import 'package:bluebubbles/helpers/helpers.dart';
 import 'package:bluebubbles/database/html/contact.dart';
 import 'package:bluebubbles/database/html/objectbox.dart';
 import 'package:bluebubbles/services/services.dart';
-import 'package:faker/faker.dart';
+import 'package:dice_bear/dice_bear.dart';
+import 'package:faker/faker.dart' hide Image;
+import 'package:flutter/widgets.dart' show Widget;
 import 'package:get/get.dart';
 import 'package:tuple/tuple.dart';
 
@@ -53,6 +55,9 @@ class Handle {
         .join('');
     return reduced.isEmpty ? null : reduced;
   }
+
+  Widget? _fakeAvatar;
+  Widget get fakeAvatar => _fakeAvatar ??= DiceBearBuilder(seed: address).build().toImage();
 
   Handle({
     this.id,

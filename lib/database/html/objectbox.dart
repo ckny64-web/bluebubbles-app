@@ -95,6 +95,8 @@ class Store {
 
   R runInTransaction<R>(TxMode mode, R Function() fn) => throw Exception('Unsupported Platform');
 
+  static bool isOpen(String? directoryPath) => false;
+
   void close() => throw Exception('Unsupported Platform');
 
   dynamic get reference => throw Exception('Unsupported Platform');
@@ -153,7 +155,11 @@ class Temp {
     return this;
   }
 
-  dynamic contains(dynamic thing) {
+  dynamic greaterOrEqual(dynamic thing) {
+    return this;
+  }
+
+  dynamic contains(dynamic thing, {bool caseSensitive = true}) {
     return this;
   }
 
@@ -164,6 +170,10 @@ class Temp {
   dynamic notNull() {
     return this;
   }
+}
+
+class ThemeStruct_ {
+  static final name = Temp();
 }
 
 class Attachment_ {
@@ -320,3 +330,9 @@ dynamic getObjectBoxModel() => throw Exception('Unsupported Platform');
 extension ObjectboxShims on List<Handle> {
   void applyToDb() {}
 }
+
+/// Query condition placeholder, only used by the native local search.
+typedef Condition<T> = dynamic;
+
+/// Query builder placeholder, only used by the native local search.
+typedef QueryBuilder<T> = dynamic;

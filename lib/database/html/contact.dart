@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:bluebubbles/helpers/helpers.dart';
 import 'package:bluebubbles/database/models.dart';
+import 'package:dice_bear/dice_bear.dart';
 import 'package:flutter/material.dart';
 
 class Contact {
@@ -26,6 +27,9 @@ class Contact {
 
   Map<String, String>? get dbStructuredName => structuredName?.toMap();
   set dbStructuredName(Map<String, String>? map) => StructuredName.fromMap(map);
+
+  Widget? _fakeAvatar;
+  Widget get fakeAvatar => _fakeAvatar ??= DiceBearBuilder(seed: displayName).build().toImage();
 
   String? get initials {
     String initials = (structuredName?.givenName.characters.firstOrNull ?? "") + (structuredName?.familyName.characters.firstOrNull ?? "");

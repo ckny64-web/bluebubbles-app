@@ -1,9 +1,11 @@
 import 'dart:async';
 
 /// Shim for NetworkInfo to allow for web compile
-class HostScanner {
+class HostScannerService {
+  static final instance = HostScannerService();
+
   /// Obtains the IPv4 address of the connected wifi network
-  static Stream<ActiveHost> scanDevicesForSinglePort(
+  Stream<ActiveHost> scanDevicesForSinglePort(
     String subnet,
     int port, {
       int firstHostId = 1,
@@ -16,6 +18,8 @@ class HostScanner {
     return activeHostsController.stream;
   }
 }
+
+Future<void> configureNetworkTools(String path, {bool enableDebugging = false}) async {}
 
 class ActiveHost {
   String address = "";

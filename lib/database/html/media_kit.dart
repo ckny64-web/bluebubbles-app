@@ -75,6 +75,9 @@ class Player {
   /// Starts playing the [Player].
   FutureOr<void> play() {}
 
+  /// Stops the [Player].
+  FutureOr<void> stop() {}
+
   /// Pauses the [Player].
   FutureOr<void> pause() {}
 
@@ -154,7 +157,12 @@ class Video extends StatefulWidget {
   const Video({
     super.key,
     required this.controller,
+    this.controls,
+    this.filterQuality = FilterQuality.low,
   });
+
+  final dynamic controls;
+  final FilterQuality filterQuality;
 
   @override
   State<Video> createState() => throw Exception();

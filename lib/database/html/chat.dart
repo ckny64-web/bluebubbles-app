@@ -7,6 +7,7 @@ import 'package:bluebubbles/database/html/handle.dart';
 import 'package:bluebubbles/database/html/message.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:collection/collection.dart';
+import 'package:faker/faker.dart' hide Image;
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 
@@ -101,6 +102,14 @@ class Chat {
     _customAvatarPath.value = null;
     _customAvatarPath.value = s;
   }
+
+  RxDouble sendProgress = 0.0.obs;
+
+  String? _fakeName;
+  String get fakeName =>
+      _fakeName ??= faker.lorem.words(properTitle.split(' ').length).join(" ").capitalize!;
+
+  static void deleteChat(Chat chat) {}
 
   final RxnInt _pinIndex = RxnInt();
   int? get pinIndex => _pinIndex.value;

@@ -67,6 +67,10 @@ class Message {
   DateTime? get dateDelivered => _dateDelivered.value;
   set dateDelivered(DateTime? d) => _dateDelivered.value = d;
 
+  final RxBool _isDelivered = RxBool(false);
+  bool get isDelivered => (dateDelivered != null) ? true : _isDelivered.value;
+  set isDelivered(bool b) => _isDelivered.value = b;
+
   final Rxn<DateTime> _dateEdited = Rxn<DateTime>();
   DateTime? get dateEdited => _dateEdited.value;
   set dateEdited(DateTime? d) => _dateEdited.value = d;
@@ -603,6 +607,77 @@ class Message {
     existing.isBookmarked = newMessage.isBookmarked;
 
     return existing;
+  }
+
+  /// This is purely because some Macs incorrectly report the dateCreated time
+  static int sort(Message a, Message b, {bool descending = true}) {
+    late DateTime aDateToUse;
+
+    if (a.dateDelivered == null) {
+      aDateToUse = a.dateCreated!;
+    } else {
+      aDateToUse = a.dateCreated!.isBefore(a.dateDelivered!) ? a.dateCreated! : a.dateDelivered!;
+    }
+
+    late DateTime bDateToUse;
+    if (b.dateDelivered == null) {
+      bDateToUse = b.dateCreated!;
+    } else {
+      bDateToUse = b.dateCreated!.isBefore(b.dateDelivered!) ? b.dateCreated! : b.dateDelivered!;
+    }
+
+    return descending ? bDateToUse.compareTo(aDateToUse) : aDateToUse.compareTo(bDateToUse);
+  }
+
+  String getLastUpdate() {
+    if (dateEdited != null) {
+      return "Edited at $dateEdited";
+    } else if (datePlayed != null) {
+      return "Played at $datePlayed";
+    } else if (dateRead != null) {
+      return "Read at $dateRead";
+    } else if (dateDelivered != null) {
+      return "Delivered at $dateDelivered";
+    } else if (isDelivered) {
+      return "Delivered";
+    } else {
+      return "Sent at $dateCreated";
+    }
+  }
+
+  bool isNewerThan(Message other) {
+    // If the other message has an error, we want to show that.
+    if (error == 0 && other.error != 0) return false;
+
+    // Check null dates in order of what should be filled in first -> last
+    if (dateCreated == null && other.dateCreated != null) return false;
+    if (dateCreated != null && other.dateCreated == null) return true;
+    if (!isDelivered && other.isDelivered) return false;
+    if (isDelivered && !other.isDelivered) return true;
+    if (dateDelivered == null && other.dateDelivered != null) return false;
+    if (dateDelivered != null && other.dateDelivered == null) return true;
+    if (dateRead == null && other.dateRead != null) return false;
+    if (dateRead != null && other.dateRead == null) return true;
+    if (datePlayed == null && other.datePlayed != null) return false;
+    if (datePlayed != null && other.datePlayed == null) return true;
+    if (dateEdited == null && other.dateEdited != null) return false;
+    if (dateEdited != null && other.dateEdited == null) return true;
+
+    // Once we verify that all aren't null, we can start comparing dates.
+    // Compare the dates in the opposite order of what should be filled in last -> first
+    if (dateEdited != null && other.dateEdited != null) {
+      return dateEdited!.millisecondsSinceEpoch > other.dateEdited!.millisecondsSinceEpoch;
+    } else if (datePlayed != null && other.datePlayed != null) {
+      return datePlayed!.millisecondsSinceEpoch > other.datePlayed!.millisecondsSinceEpoch;
+    } else if (dateRead != null && other.dateRead != null) {
+      return dateRead!.millisecondsSinceEpoch > other.dateRead!.millisecondsSinceEpoch;
+    } else if (dateDelivered != null && other.dateDelivered != null) {
+      return dateDelivered!.millisecondsSinceEpoch > other.dateDelivered!.millisecondsSinceEpoch;
+    } else if (dateCreated != null && other.dateCreated != null) {
+      return dateCreated!.millisecondsSinceEpoch > other.dateCreated!.millisecondsSinceEpoch;
+    }
+
+    return false;
   }
 
   Map<String, dynamic> toMap({bool includeObjects = false}) {
