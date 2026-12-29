@@ -1,84 +1,40 @@
-import 'package:bluebubbles/database/database.dart';
 import 'package:bluebubbles/database/models.dart';
-import 'package:bluebubbles/utils/logger/logger.dart';
+import 'package:bluebubbles/services/services.dart';
+import 'package:collection/collection.dart';
 import 'package:get/get.dart';
 
 // ignore: library_private_types_in_public_api, non_constant_identifier_names
 _GlobalChatService GlobalChatService = Get.isRegistered<_GlobalChatService>() ? Get.find<_GlobalChatService>() : Get.put(_GlobalChatService());
 
+/// Tracks the unread and mute state of each chat.
+///
+/// There is no local database on web, so the state comes from the loaded chats and is
+/// kept up to date by [WebListeners], which [Chat.save] notifies.
 class _GlobalChatService extends GetxService {
-  final RxInt _unreadCount = 0.obs;
-  final Map<String, RxBool> _unreadCountMap = <String, RxBool>{}.obs;
-  final Map<String, RxnString> _muteTypeMap = <String, RxnString>{}.obs;
+  final RxInt unreadCount = 0.obs;
 
-  RxInt get unreadCount => _unreadCount;
+  // Plain maps, as entries are added lazily while widgets are building
+  final Map<String, RxBool> _unreadStates = {};
+  final Map<String, RxnString> _muteStates = {};
 
-  RxBool unreadState(String chatGuid) {
-    final map = _unreadCountMap[chatGuid];
-    if (map == null) {
-      _unreadCountMap[chatGuid] = false.obs;
-      return _unreadCountMap[chatGuid]!;
-    }
+  RxBool unreadState(String chatGuid) =>
+      _unreadStates.putIfAbsent(chatGuid, () => RxBool(_findChat(chatGuid)?.hasUnreadMessage ?? false));
 
-    return map;
-  }
+  RxnString muteState(String chatGuid) =>
+      _muteStates.putIfAbsent(chatGuid, () => RxnString(_findChat(chatGuid)?.muteType));
 
-  RxnString muteState(String chatGuid) {
-    final map = _muteTypeMap[chatGuid];
-    if (map == null) {
-      _muteTypeMap[chatGuid] = RxnString();
-      return _muteTypeMap[chatGuid]!;
-    }
-
-    return map;
-  }
+  Chat? _findChat(String chatGuid) => chats.chats.firstWhereOrNull((e) => e.guid == chatGuid);
 
   @override
   void onInit() {
     super.onInit();
-    watchChats();
+    WebListeners.newChat.listen(_updateChat);
+    WebListeners.chatUpdate.listen(_updateChat);
   }
 
-  void watchChats() {
-    final query = Database.chats.query().watch(triggerImmediately: true);
-    query.listen((event) {
-      final chats = event.find();
-
-      // Detect changes and make updates
-      _evaluateUnreadInfo(chats);
-      _evaluateMuteInfo(chats);
-    });
-  }
-
-  void _evaluateUnreadInfo(List<Chat> chats) {
-    unreadCount.value = chats.where((element) => element.hasUnreadMessage ?? false).length;
-
-    for (Chat chat in chats) {
-      final RxBool? currentUnreadStatus = _unreadCountMap[chat.guid];
-      
-      // Set the default value
-      if (currentUnreadStatus == null) {
-        _unreadCountMap[chat.guid] = RxBool(false);
-        _unreadCountMap[chat.guid]!.value = chat.hasUnreadMessage ?? false;
-      } else if (currentUnreadStatus.value != chat.hasUnreadMessage) {
-        Logger.debug("Updating Chat (${chat.guid}) Unread Status from ${currentUnreadStatus.value} to ${chat.hasUnreadMessage}");
-        _unreadCountMap[chat.guid]!.value = chat.hasUnreadMessage ?? false;
-      }
-    }
-  }
-
-  void _evaluateMuteInfo(List<Chat> chats) {
-    for (Chat chat in chats) {
-      final Rx<String?>? currentMuteStatus = _muteTypeMap[chat.guid];
-
-      // Set the default value
-      if (currentMuteStatus == null) {
-        _muteTypeMap[chat.guid] = RxnString();
-        _muteTypeMap[chat.guid]!.value = chat.muteType;
-      } else if (currentMuteStatus.value != chat.muteType) {
-        Logger.debug("Updating Chat (${chat.guid}) Mute Type from ${currentMuteStatus.value} to ${chat.muteType}");
-        _muteTypeMap[chat.guid]!.value = chat.muteType;
-      }
-    }
+  void _updateChat(Chat chat) {
+    unreadState(chat.guid).value = chat.hasUnreadMessage ?? false;
+    muteState(chat.guid).value = chat.muteType;
+    unreadCount.value = _unreadStates.values.where((e) => e.value).length;
   }
 }

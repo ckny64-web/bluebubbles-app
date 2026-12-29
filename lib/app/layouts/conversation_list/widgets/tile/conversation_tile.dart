@@ -179,6 +179,7 @@ class ChatTitle extends CustomStateful<ConversationTileController> {
 class _ChatTitleState extends CustomState<ChatTitle, void, ConversationTileController> {
   String title = "Unknown";
   StreamSubscription? sub;
+  StreamSubscription? contactsSub;
   String? cachedDisplayName = "";
   List<Handle> cachedParticipants = [];
 
@@ -258,12 +259,23 @@ class _ChatTitleState extends CustomState<ChatTitle, void, ConversationTileContr
           cachedParticipants = chat.participants;
         }
       });
+      // contacts can finish loading after the chats do
+      contactsSub = eventDispatcher.stream.listen((event) {
+        if (event.item1 != 'update-contacts' || !mounted) return;
+        final newTitle = controller.chat.getTitle();
+        if (newTitle != title) {
+          setState(() {
+            title = newTitle;
+          });
+        }
+      });
     }
   }
 
   @override
   void dispose() {
-    if (!kIsWeb) sub?.cancel();
+    sub?.cancel();
+    contactsSub?.cancel();
     super.dispose();
   }
 
@@ -360,8 +372,8 @@ class _ChatSubtitleState extends CustomState<ChatSubtitle, void, ConversationTil
     } else {
       // listen for contacts update (if tile is active, we can update it)
       eventDispatcher.stream.listen((event) {
-        if (event.item1 != 'update-contacts') return;
-        if (event.item2.isNotEmpty) {
+        if (event.item1 != 'update-contacts' || !mounted) return;
+        if (!isNullOrEmpty(event.item2)) {
           String newSubtitle = MessageHelper.getNotificationText(controller.chat.latestMessage);
           if (newSubtitle != subtitle) {
             setState(() {

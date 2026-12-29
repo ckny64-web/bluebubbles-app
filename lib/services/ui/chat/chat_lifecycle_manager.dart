@@ -46,6 +46,7 @@ class ChatLifecycleManager {
       });
     } else {
       sub = WebListeners.chatUpdate.listen((_chat) {
+        if (_chat.guid != chat.guid) return;
         chats.updateChat(_chat, shouldSort: false);
         chat = _chat.merge(chat);
       });

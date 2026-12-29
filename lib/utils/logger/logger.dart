@@ -13,6 +13,7 @@ import 'package:universal_io/io.dart';
 import 'package:logger/logger.dart' as LoggerFactory;
 
 import 'outputs/debug_console_output.dart';
+import 'outputs/web_console_output.dart';
 
 // ignore: non_constant_identifier_names
 BaseLogger Logger = Get.isRegistered<BaseLogger>()
@@ -53,6 +54,7 @@ class BaseLogger extends GetxService {
   LoggerFactory.LogOutput get defaultOutput {
     List<LogOutput> outputs = kDebugMode ? [DebugConsoleOutput()] : [];
     if (!kIsWeb) outputs.add(fileOutput);
+    if (kIsWeb && !kDebugMode) outputs.add(WebConsoleOutput());
     return LoggerFactory.MultiOutput(outputs);
   }
 

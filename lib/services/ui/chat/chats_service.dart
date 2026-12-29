@@ -170,7 +170,8 @@ class ChatsService extends GetxService {
 
   Future<void> addChat(Chat toAdd) async {
     chats.add(toAdd);
-    cm.createChatController(toAdd);
+    // Creating the controller again would mark a chat that is currently open as inactive
+    if (cm.getChatController(toAdd.guid) == null) cm.createChatController(toAdd);
     sort();
   }
 
@@ -180,21 +181,9 @@ class ChatsService extends GetxService {
   }
 
   void markAllAsRead() {
-    final _chats = Database.chats.query(Chat_.hasUnreadMessage.equals(true)).build().find();
-    for (Chat c in _chats) {
-      c.hasUnreadMessage = false;
-      mcs.invokeMethod(
-        "delete-notification",
-        {
-          "notification_id": c.id,
-          "tag": NotificationsService.NEW_MESSAGE_TAG
-        }
-      );
-      if (ss.settings.enablePrivateAPI.value && ss.settings.privateMarkChatAsRead.value) {
-        http.markChatRead(c.guid);
-      }
+    for (Chat c in chats.where((e) => e.hasUnreadMessage ?? false).toList()) {
+      c.toggleHasUnread(false);
     }
-    Database.chats.putMany(_chats);
   }
 
   void updateChatPinIndex(int oldIndex, int newIndex) {

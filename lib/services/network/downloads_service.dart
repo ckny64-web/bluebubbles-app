@@ -24,6 +24,13 @@ class AttachmentDownloadService extends GetxService {
   }
 
   AttachmentDownloadController startDownload(Attachment a, {Function(PlatformFile)? onComplete, Function? onError}) {
+    // A widget can be rebuilt while its attachment is downloading, so make sure it is told as well
+    final existing = getController(a.guid);
+    if (existing != null) {
+      if (onComplete != null) existing.completeFuncs.add(onComplete);
+      if (onError != null) existing.errorFuncs.add(onError);
+      return existing;
+    }
     return Get.put(AttachmentDownloadController(
       attachment: a,
       onComplete: onComplete,

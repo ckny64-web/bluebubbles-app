@@ -2,6 +2,7 @@ import 'package:bluebubbles/helpers/helpers.dart';
 import 'package:bluebubbles/database/html/contact.dart';
 import 'package:bluebubbles/database/html/objectbox.dart';
 import 'package:bluebubbles/services/services.dart';
+import 'package:collection/collection.dart';
 import 'package:dice_bear/dice_bear.dart';
 import 'package:faker/faker.dart' hide Image;
 import 'package:flutter/widgets.dart' show Widget;
@@ -27,7 +28,10 @@ class Handle {
   String? get color => _color.value;
   set color(String? val) => _color.value = val;
 
-  Contact? get contact => webContact;
+  /// Handles that arrive with a live message have no contact yet, so fall back to the
+  /// one matched to the same address when contacts were loaded
+  Contact? get contact => webContact ??=
+      chats.webCachedHandles.firstWhereOrNull((e) => e.address == address && e.webContact != null)?.webContact;
   String get displayName {
     if (ss.settings.redactedMode.value) {
       if (ss.settings.generateFakeContactNames.value) {

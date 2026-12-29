@@ -1,3 +1,4 @@
+import 'package:bluebubbles/utils/logger/logger.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -702,48 +703,18 @@ class _ServerCredentialsState extends OptimizedState<ServerCredentials> {
       return controller.updateConnectError(
           "Failed to connect to $addr! Please ensure your Server's URL is accessible from your device.");
     }
-    // Ignore any other server errors unless user is using ngrok or cloudflare
-    final data = fcmResponse?.data;
-    if ((data == null || isNullOrEmpty(data["data"])) &&
-        (addr.contains("ngrok.io") || addr.contains("trycloudflare.com"))) {
-      return controller.updateConnectError("Firebase is required when using Ngrok or Cloudflare!");
-    } else {
+    // Firebase is only used to look up the server's new URL when it changes, so it isn't
+    // required: without it, an Ngrok or Cloudflare URL has to be re-entered when it changes
+    final fcmJson = fcmResponse?.data?["data"];
+    if (!isNullOrEmpty(fcmJson)) {
       try {
-        FCMData fcmData = FCMData.fromMap(data["data"]);
-        await ss.saveFCMData(fcmData);
-      } catch (_) {
-        if (Platform.isAndroid) {
-          showDialog(
-            barrierDismissible: false,
-            context: Get.context!,
-            builder: (BuildContext context) {
-              return AlertDialog(
-                title: Text(
-                  "No Firebase Detected",
-                  style: context.theme.textTheme.titleLarge,
-                ),
-                content: Text(
-                  "We couldn't find a Firebase setup on your server. To receive notifications, please enable the background service option from Settings > Misc & Advanced.",
-                  style: context.theme.textTheme.bodyLarge,
-                ),
-                backgroundColor: context.theme.colorScheme.properSurface,
-                actions: <Widget>[
-                  TextButton(
-                    child: Text("Close",
-                        style: context.theme.textTheme.bodyLarge!.copyWith(color: context.theme.colorScheme.primary)),
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                    },
-                  ),
-                ],
-              );
-            },
-          );
-        }
+        await ss.saveFCMData(FCMData.fromMap(fcmJson));
+      } catch (e, s) {
+        Logger.warn("Failed to save Firebase data", error: e, trace: s);
       }
-      socket.restartSocket();
-      goToNextPage();
     }
+    socket.restartSocket();
+    goToNextPage();
   }
 }
 
