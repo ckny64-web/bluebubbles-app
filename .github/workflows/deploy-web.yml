@@ -1,0 +1,48 @@
+name: Deploy web client
+
+# Builds the web client and publishes it to the gh-pages branch.
+# GitHub Pages must be set to deploy from that branch (Settings > Pages).
+on:
+  push:
+    branches: [web-client]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: "3.27.4"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Flutter
+        run: |
+          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Build
+        run: |
+          touch .env # declared as an asset, but gitignored
+          flutter pub get --enforce-lockfile
+          flutter build web --release --no-pub --base-href "/${GITHUB_REPOSITORY#*/}/"
+
+      - name: Publish to gh-pages
+        working-directory: build/web
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          touch .nojekyll # serve files as they are
+          git init --quiet --initial-branch gh-pages
+          git add --all
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit --quiet -m "Deploy $GITHUB_SHA"
+          git push --force "https://x-access-token:$GITHUB_TOKEN@github.com/$GITHUB_REPOSITORY.git" gh-pages
