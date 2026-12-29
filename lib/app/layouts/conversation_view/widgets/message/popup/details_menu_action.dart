@@ -1,4 +1,3 @@
-import 'package:universal_io/io.dart';
 
 import 'package:bluebubbles/helpers/helpers.dart';
 import 'package:bluebubbles/services/backend/settings/settings_service.dart';
@@ -8,22 +7,17 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 /// When adding a new [DetailsMenuAction], make sure to add corresponding entries to
-/// the [_actionPlatformSupport], [_actionToIcon], and [_actionToText] Maps
+/// the [_actionToIcon] and [_actionToText] Maps
 enum DetailsMenuAction {
   Reply,
   Save,
-  OpenInBrowser,
   OpenInNewTab,
   CopyText,
-  CopyAttachment,
   SaveOriginal,
   SaveLivePhoto,
   OpenDirectMessage,
   ViewThread,
-  Share,
   ReDownloadFromServer,
-  RemindLater,
-  CreateContact,
   UndoSend,
   Edit,
   Forward,
@@ -35,56 +29,16 @@ enum DetailsMenuAction {
   MessageInfo,
 }
 
-class PlatformSupport {
-  final bool android;
-  final bool windows;
-  final bool linux;
-  final bool web;
-
-  const PlatformSupport(this.android, this.windows, this.linux, this.web);
-}
-
-const Map<DetailsMenuAction, PlatformSupport> _actionPlatformSupport = {
-  DetailsMenuAction.Reply: PlatformSupport(true, true, true, true),
-  DetailsMenuAction.Save: PlatformSupport(true, true, true, true),
-  DetailsMenuAction.OpenInBrowser: PlatformSupport(true, false, false, false),
-  DetailsMenuAction.OpenInNewTab: PlatformSupport(false, false, false, true),
-  DetailsMenuAction.CopyText: PlatformSupport(true, true, true, true),
-  DetailsMenuAction.CopyAttachment: PlatformSupport(false, true, true, false),
-  DetailsMenuAction.SaveOriginal: PlatformSupport(true, true, true, true),
-  DetailsMenuAction.SaveLivePhoto: PlatformSupport(true, true, true, true),
-  DetailsMenuAction.OpenDirectMessage: PlatformSupport(true, true, true, true),
-  DetailsMenuAction.ViewThread: PlatformSupport(true, true, true, true),
-  DetailsMenuAction.Share: PlatformSupport(true, false, false, false),
-  DetailsMenuAction.ReDownloadFromServer: PlatformSupport(true, true, true, true),
-  DetailsMenuAction.RemindLater: PlatformSupport(true, false, false, false),
-  DetailsMenuAction.CreateContact: PlatformSupport(true, false, false, false),
-  DetailsMenuAction.UndoSend: PlatformSupport(true, true, true, true),
-  DetailsMenuAction.Edit: PlatformSupport(true, true, true, true),
-  DetailsMenuAction.Forward: PlatformSupport(true, true, true, true),
-  DetailsMenuAction.StartConversation: PlatformSupport(true, true, true, true),
-  DetailsMenuAction.CopySelection: PlatformSupport(false, true, true, true),
-  DetailsMenuAction.Delete: PlatformSupport(true, true, true, true),
-  DetailsMenuAction.Bookmark: PlatformSupport(true, true, true, true),
-  DetailsMenuAction.SelectMultiple: PlatformSupport(true, true, true, true),
-  DetailsMenuAction.MessageInfo: PlatformSupport(true, true, true, true),
-};
-
 const Map<DetailsMenuAction, (IconData, IconData)> _actionToIcon = {
   DetailsMenuAction.Reply: (CupertinoIcons.reply, Icons.reply),
   DetailsMenuAction.Save: (CupertinoIcons.cloud_download, Icons.file_download),
-  DetailsMenuAction.OpenInBrowser: (CupertinoIcons.macwindow, Icons.open_in_browser),
   DetailsMenuAction.OpenInNewTab: (CupertinoIcons.macwindow, Icons.open_in_browser),
   DetailsMenuAction.CopyText: (CupertinoIcons.doc_on_clipboard, Icons.content_copy),
-  DetailsMenuAction.CopyAttachment: (CupertinoIcons.doc_on_clipboard, Icons.content_copy),
   DetailsMenuAction.SaveOriginal: (CupertinoIcons.cloud_download, Icons.file_download),
   DetailsMenuAction.SaveLivePhoto: (CupertinoIcons.photo, Icons.motion_photos_on_outlined),
   DetailsMenuAction.OpenDirectMessage: (CupertinoIcons.arrow_up_right_square, Icons.open_in_new),
   DetailsMenuAction.ViewThread: (CupertinoIcons.bubble_left_bubble_right, Icons.forum),
-  DetailsMenuAction.Share: (CupertinoIcons.share, Icons.share),
   DetailsMenuAction.ReDownloadFromServer: (CupertinoIcons.refresh, Icons.refresh),
-  DetailsMenuAction.RemindLater: (CupertinoIcons.alarm, Icons.alarm),
-  DetailsMenuAction.CreateContact: (CupertinoIcons.person_crop_circle_badge_plus, Icons.contact_page_outlined),
   DetailsMenuAction.UndoSend: (CupertinoIcons.arrow_uturn_left, Icons.undo),
   DetailsMenuAction.Edit: (CupertinoIcons.pencil, Icons.edit_outlined),
   DetailsMenuAction.Forward: (CupertinoIcons.arrow_right, Icons.forward),
@@ -99,18 +53,13 @@ const Map<DetailsMenuAction, (IconData, IconData)> _actionToIcon = {
 const Map<DetailsMenuAction, String> _actionToText = {
   DetailsMenuAction.Reply: "Reply",
   DetailsMenuAction.Save: "Save",
-  DetailsMenuAction.OpenInBrowser: "Open In Browser",
   DetailsMenuAction.OpenInNewTab: "Open In New Tab",
   DetailsMenuAction.CopyText: "Copy",
-  DetailsMenuAction.CopyAttachment: "Copy Attachment",
   DetailsMenuAction.SaveOriginal: "Save Original",
   DetailsMenuAction.SaveLivePhoto: "Save Live Photo",
   DetailsMenuAction.OpenDirectMessage: "Open Direct Message",
   DetailsMenuAction.ViewThread: "View Thread",
-  DetailsMenuAction.Share: "Share",
   DetailsMenuAction.ReDownloadFromServer: "Re-download From Server",
-  DetailsMenuAction.RemindLater: "Remind Later",
-  DetailsMenuAction.CreateContact: "Create Contact",
   DetailsMenuAction.UndoSend: "Undo Send",
   DetailsMenuAction.Edit: "Edit",
   DetailsMenuAction.Forward: "Forward",
@@ -121,30 +70,6 @@ const Map<DetailsMenuAction, String> _actionToText = {
   DetailsMenuAction.SelectMultiple: "Select Multiple",
   DetailsMenuAction.MessageInfo: "Message Info",
 };
-
-class _DetailsMenuActionUtils {
-  static final List<DetailsMenuAction> _androidActions =
-      DetailsMenuAction.values.where((action) => _actionPlatformSupport[action]!.android).toList();
-
-  static final List<DetailsMenuAction> _windowsActions =
-      DetailsMenuAction.values.where((action) => _actionPlatformSupport[action]!.windows).toList();
-
-  static final List<DetailsMenuAction> _linuxActions =
-      DetailsMenuAction.values.where((action) => _actionPlatformSupport[action]!.linux).toList();
-
-  static final List<DetailsMenuAction> _webActions =
-      DetailsMenuAction.values.where((action) => _actionPlatformSupport[action]!.web).toList();
-}
-
-extension DetailsMenuActionExtension on List<DetailsMenuAction> {
-  List<DetailsMenuAction> get platformSupportedActions => (kIsWeb
-      ? where((action) => _DetailsMenuActionUtils._webActions.contains(action))
-      : Platform.isAndroid
-          ? where((action) => _DetailsMenuActionUtils._androidActions.contains(action))
-          : Platform.isWindows
-              ? where((action) => _DetailsMenuActionUtils._windowsActions.contains(action))
-              : where((action) => _DetailsMenuActionUtils._linuxActions.contains(action))).toList();
-}
 
 class CustomDetailsMenuActionWidget extends StatelessWidget {
   final VoidCallback? onTap;
@@ -172,7 +97,7 @@ class CustomDetailsMenuActionWidget extends StatelessWidget {
         onTap: isDisabled ? null : onTap,
         child: ListTile(
           mouseCursor: SystemMouseCursors.click,
-          dense: !kIsDesktop && !kIsWeb,
+          dense: false,
           title: Text(
             title,
             style: context.theme.textTheme.bodyLarge!.copyWith(color: color),

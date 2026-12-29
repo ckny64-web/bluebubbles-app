@@ -9,7 +9,6 @@ import 'package:bluebubbles/app/wrappers/theme_switcher.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_acrylic/flutter_acrylic.dart';
 import 'package:get/get.dart';
 
 class MaterialConversationList extends StatefulWidget {
@@ -24,20 +23,12 @@ class MaterialConversationList extends StatefulWidget {
 class _MaterialConversationListState extends OptimizedState<MaterialConversationList> {
   bool get showArchived => widget.parentController.showArchivedChats;
   bool get showUnknown => widget.parentController.showUnknownSenders;
-  Color get backgroundColor => ss.settings.windowEffect.value == WindowEffect.disabled
-      ? context.theme.colorScheme.background
-      : Colors.transparent;
+  Color get backgroundColor => context.theme.colorScheme.background;
   ConversationListController get controller => widget.parentController;
 
   @override
   void initState() {
     super.initState();
-    // update widget when background color changes
-    if (kIsDesktop) {
-      ss.settings.windowEffect.listen((WindowEffect effect) {
-        setState(() {});
-      });
-    }
   }
 
   @override
@@ -59,7 +50,7 @@ class _MaterialConversationListState extends OptimizedState<MaterialConversation
       },
       child: Container(
         color: backgroundColor,
-        padding: EdgeInsets.only(top: kIsDesktop ? 30 : 0),
+        padding: EdgeInsets.only(top: 0),
         child: Scaffold(
           appBar: PreferredSize(
             preferredSize: const Size.fromHeight(60),

@@ -129,18 +129,6 @@ class _ContactAvatarWidgetState extends OptimizedState<ContactAvatarWidget> {
               ? MouseCursor.defer
               : SystemMouseCursors.click,
           child: GestureDetector(
-            onTap: !widget.editable || (widget.handle == null && contact == null)
-                ? null
-                : () async {
-                    if (contact != null) {
-                      await mcs.invokeMethod("view-contact-form", {'id': contact!.id});
-                    } else {
-                      await mcs.invokeMethod("open-contact-form", {
-                        'address': widget.handle!.address,
-                        'address_type': widget.handle!.address.isEmail ? 'email' : 'phone'
-                      });
-                    }
-                  },
             onLongPress: !widget.editable || widget.handle == null ? null : onAvatarTap,
             child: Container(
               key: Key("$keyPrefix-avatar-container"),

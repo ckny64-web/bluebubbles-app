@@ -3,7 +3,6 @@ import 'dart:math';
 import 'dart:ui';
 import 'package:bluebubbles/app/layouts/conversation_list/widgets/tile/conversation_tile.dart';
 import 'package:bluebubbles/helpers/helpers.dart';
-import 'package:bluebubbles/database/database.dart';
 import 'package:bluebubbles/database/models.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:bluebubbles/app/wrappers/stateful_boilerplate.dart';
@@ -53,51 +52,23 @@ class PinnedTileTextBubbleState extends CustomState<PinnedTileTextBubble, void, 
     cachedLatestMessageGuid = controller.chat.latestMessage.guid!;
     fakeText = faker.lorem.words(subtitle.split(" ").length).join(" ");
     // run query after render has completed
-    if (!kIsWeb) {
-      updateObx(() {
-        final latestMessageQuery = (Database.messages.query(Message_.dateDeleted.isNull())
-              ..link(Message_.chat, Chat_.guid.equals(controller.chat.guid))
-              ..order(Message_.dateCreated, flags: Order.descending))
-            .watch();
-
-        sub = latestMessageQuery.listen((Query<Message> query) async {
-          final message = await runAsync(() {
-            return query.findFirst();
-          });
-          // check if we really need to update this widget
-          if (message != null && message.guid != cachedLatestMessageGuid) {
-            message.handle = message.getHandle();
-            lastMessage = message;
-            String newSubtitle = MessageHelper.getNotificationText(message);
-            if (newSubtitle != subtitle) {
-              setState(() {
-                subtitle = newSubtitle;
-                fakeText = faker.lorem.words(subtitle.split(" ").length).join(" ");
-              });
-            }
+    sub = WebListeners.newMessage.listen((tuple) {
+      final message = tuple.item1;
+      if (tuple.item2?.guid == controller.chat.guid &&
+          (cachedDateCreated == null || message.dateCreated!.isAfter(cachedDateCreated!))) {
+        if (message.guid != cachedLatestMessageGuid) {
+          String newSubtitle = MessageHelper.getNotificationText(message);
+          if (newSubtitle != subtitle) {
+            setState(() {
+              subtitle = newSubtitle;
+              fakeText = faker.lorem.words(subtitle.split(" ").length).join(" ");
+            });
           }
-          cachedLatestMessageGuid = message?.guid;
-        });
-      });
-    } else {
-      sub = WebListeners.newMessage.listen((tuple) {
-        final message = tuple.item1;
-        if (tuple.item2?.guid == controller.chat.guid &&
-            (cachedDateCreated == null || message.dateCreated!.isAfter(cachedDateCreated!))) {
-          if (message.guid != cachedLatestMessageGuid) {
-            String newSubtitle = MessageHelper.getNotificationText(message);
-            if (newSubtitle != subtitle) {
-              setState(() {
-                subtitle = newSubtitle;
-                fakeText = faker.lorem.words(subtitle.split(" ").length).join(" ");
-              });
-            }
-          }
-          cachedDateCreated = message.dateCreated;
-          cachedLatestMessageGuid = message.guid;
         }
-      });
-    }
+        cachedDateCreated = message.dateCreated;
+        cachedLatestMessageGuid = message.guid;
+      }
+    });
   }
 
   @override

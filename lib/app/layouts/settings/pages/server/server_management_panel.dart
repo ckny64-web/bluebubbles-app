@@ -1,20 +1,12 @@
 import 'dart:convert';
 
 import 'package:animated_size_and_fade/animated_size_and_fade.dart';
-import 'package:bluebubbles/app/layouts/conversation_details/dialogs/timeframe_picker.dart';
 import 'package:bluebubbles/app/layouts/settings/dialogs/custom_headers_dialog.dart';
 import 'package:bluebubbles/app/layouts/settings/pages/server/oauth_panel.dart';
 import 'package:bluebubbles/app/wrappers/theme_switcher.dart';
-import 'package:bluebubbles/helpers/backend/settings_helpers.dart';
-import 'package:bluebubbles/services/network/http_overrides.dart';
-import 'package:bluebubbles/utils/logger/logger.dart';
-import 'package:bluebubbles/utils/share.dart';
 import 'package:bluebubbles/helpers/helpers.dart';
-import 'package:bluebubbles/app/layouts/settings/dialogs/sync_dialog.dart';
 import 'package:bluebubbles/app/layouts/settings/widgets/settings_widgets.dart';
-import 'package:bluebubbles/app/layouts/setup/pages/sync/qr_code_scanner.dart';
 import 'package:bluebubbles/app/layouts/setup/dialogs/manual_entry_dialog.dart';
-import 'package:bluebubbles/database/models.dart';
 import 'package:bluebubbles/app/wrappers/stateful_boilerplate.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:firebase_dart/firebase_dart.dart';
@@ -24,11 +16,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:path/path.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:universal_html/html.dart' as html;
-import 'package:universal_io/io.dart';
 import 'package:version/version.dart';
 
 class ServerManagementPanelController extends StatefulController {
@@ -190,21 +179,14 @@ class _ServerManagementPanelState extends CustomState<ServerManagementPanel, voi
                                   recognizer: TapGestureRecognizer()
                                     ..onTap = () {
                                       Clipboard.setData(ClipboardData(text: http.origin));
-                                      if (!Platform.isAndroid || (fs.androidInfo?.version.sdkInt ?? 0) < 33) {
-                                        showSnackbar("Copied", "Server address copied to clipboard!");
-                                      }
+                                      showSnackbar("Copied", "Server address copied to clipboard!");
                                     }),
-                              if (hasBadCert)
-                                TextSpan(
-                                    text: "Server URL has a bad certificate!",
-                                    style: TextStyle(color: getIndicatorColor(SocketState.disconnected))),
                               const TextSpan(text: "\n\n"),
                               if (!ss.fcmData.isNull)
                                 TextSpan(
                                     text:
                                         "Firebase Database: ${isNullOrEmptyString(ss.fcmData.firebaseURL) ? "Firestore" : "Realtime"}"),
                               if (!ss.fcmData.isNull) const TextSpan(text: "\n\n"),
-                              if (hasBadCert) const TextSpan(text: "\n\n"),
                               TextSpan(
                                   text:
                                       "Latency: ${redact ? "Redacted" : ("${controller.latency.value ?? "N/A"} ms")}"),
@@ -438,121 +420,27 @@ class _ServerManagementPanelState extends CustomState<ServerManagementPanel, voi
                   Obx(() => controller.proxyService.value != null && !kIsWeb ? const SettingsDivider(),*/
                   SettingsTile(
                     title: "Re-configure with BlueBubbles Server",
-                    subtitle: kIsWeb || kIsDesktop
-                        ? "Click for manual entry"
-                        : "Tap to scan QR code\nLong press for manual entry",
-                    isThreeLine: kIsWeb || kIsDesktop ? false : true,
+                    subtitle: "Click for manual entry",
+                    isThreeLine: false,
                     leading: const SettingsLeadingIcon(
                       iosIcon: CupertinoIcons.gear,
                       materialIcon: Icons.room_preferences,
                       containerColor: Colors.blueAccent,
                     ),
-                    onLongPress: kIsWeb || kIsDesktop
-                        ? null
-                        : () {
-                            showDialog(
-                              context: context,
-                              builder: (connectContext) => ManualEntryDialog(
-                                onConnect: () {
-                                  Navigator.of(context, rootNavigator: true).pop();
-                                },
-                                onClose: () {
-                                  Navigator.of(context, rootNavigator: true).pop();
-                                },
-                              ),
-                            );
-                          },
-                    onTap: kIsWeb || kIsDesktop
-                        ? () async {
-                            await showDialog(
-                              context: context,
-                              builder: (connectContext) => ManualEntryDialog(
-                                onConnect: () {
-                                  Navigator.of(context, rootNavigator: true).pop();
-                                },
-                                onClose: () {
-                                  Navigator.of(context, rootNavigator: true).pop();
-                                },
-                              ),
-                            );
-                          }
-                        : () async {
-                            List<dynamic>? fcmData;
-                            try {
-                              fcmData = jsonDecode(
-                                await Navigator.of(context).push(
-                                  CupertinoPageRoute(
-                                    builder: (BuildContext context) {
-                                      return QRCodeScanner();
-                                    },
-                                  ),
-                                ),
-                              );
-                            } catch (e) {
-                              return;
-                            }
-                            if (fcmData != null &&
-                                fcmData[0] != null &&
-                                sanitizeServerAddress(address: fcmData[1]) != null) {
-                              final data = FCMData(
-                                projectID: fcmData[2],
-                                storageBucket: fcmData[3],
-                                apiKey: fcmData[4],
-                                firebaseURL: fcmData[5],
-                                clientID: fcmData[6],
-                                applicationID: fcmData[7],
-                              );
-
-                              ss.settings.guidAuthKey.value = fcmData[0];
-
-                              // This will restart the socket & foreground service
-                              await saveNewServerUrl(fcmData[1]);
-                              await ss.saveFCMData(data);
-                            }
-                          },
-                  ),
-                  if (!kIsWeb)
-                    const SettingsDivider(),
-                  if (!kIsWeb)
-                    Obx(
-                      () => SettingsTile(
-                          title: "Manually Sync Messages",
-                          subtitle: socket.state.value == SocketState.connected
-                              ? "Tap to sync messages"
-                              : "Disconnected, cannot sync",
-                          backgroundColor: tileColor,
-                          leading: SettingsLeadingIcon(
-                            iosIcon: CupertinoIcons.arrow_2_circlepath,
-                            materialIcon: Icons.sync,
-                            containerColor: Colors.yellow[700],
-                          ),
-                          onTap: () async {
-                            if (socket.state.value != SocketState.connected) return;
-                            if (manager != null) {
-                              showDialog(
-                                context: context,
-                                builder: (context) => SyncDialog(manager: manager!),
-                              );
-                            } else {
-                              final date = await showTimeframePicker("How Far Back?", context, showHourPicker: false);
-                              if (date == null) return;
-                              try {
-                                sync.isIncrementalSyncing.value = true;
-                                manager = IncrementalSyncManager(startTimestamp: date.millisecondsSinceEpoch);
-                                showDialog(
-                                  context: context,
-                                  builder: (context) => SyncDialog(manager: manager!),
-                                );
-                                await manager!.start();
-                              } catch (_) {}
+                    onTap: () async {
+                        await showDialog(
+                          context: context,
+                          builder: (connectContext) => ManualEntryDialog(
+                            onConnect: () {
                               Navigator.of(context, rootNavigator: true).pop();
-                              manager = null;
-                              sync.isIncrementalSyncing.value = false;
-                            }
-                          }),
-                    ),
-                  if (!kIsWeb)
-                    const SettingsDivider(),
+                            },
+                            onClose: () {
+                              Navigator.of(context, rootNavigator: true).pop();
+                            },
+                          ),
+                        );
+                      },
+                  ),
                   SettingsTile(
                       leading: const SettingsLeadingIcon(
                           iosIcon: CupertinoIcons.pencil, materialIcon: Icons.edit, containerColor: Colors.teal),
@@ -565,70 +453,50 @@ class _ServerManagementPanelState extends CustomState<ServerManagementPanel, voi
                           socket.restartSocket();
                         }
                       }),
-                  if (Platform.isAndroid)
-                    const SettingsDivider(),
-                  if (Platform.isAndroid)
-                    Obx(() => SettingsSwitch(
-                          initialVal: ss.settings.syncContactsAutomatically.value,
-                          title: "Auto-Sync Contacts",
-                          subtitle: "Automatically re-upload contacts to server when changes are detected",
-                          backgroundColor: tileColor,
-                          onChanged: (bool val) async {
-                            ss.settings.syncContactsAutomatically.value = val;
-                            ss.saveSettings();
-                          },
-                          leading: const SettingsLeadingIcon(
-                            iosIcon: CupertinoIcons.person_2,
-                            materialIcon: Icons.people,
-                            containerColor: Colors.green,
-                          ),
-                        )),
-                  if (!isSnap)
-                    const SettingsDivider(),
-                  if (!isSnap)
-                    SettingsTile(
-                      leading: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Obx(() => Material(
-                            shape: ss.settings.skin.value == Skins.Samsung
-                                ? SquircleBorder(
-                                    side: BorderSide(color: context.theme.colorScheme.outline.withValues(alpha: 0.5), width: 1.0),
-                                  )
-                                : null,
-                            color: Colors.transparent,
-                            borderRadius: ss.settings.skin.value == Skins.iOS ? BorderRadius.circular(6) : null,
-                            child: SizedBox(
-                                width: 31,
-                                height: 31,
-                                child: Center(
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(6),
-                                        color: Colors.white,
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: Colors.grey.withValues(alpha: 0.5),
-                                            blurRadius: 0,
-                                            spreadRadius: 0.5,
-                                            offset: const Offset(0, 0),
-                                          ),
-                                        ],
-                                      ),
-                                      child: ClipRRect(
-                                        borderRadius: BorderRadius.circular(6),
-                                        child: Image.asset("assets/images/google-sign-in.png",
-                                            width: 33, fit: BoxFit.contain)))))))
-                      ]),
-                      title: "Sign in with Google",
-                      subtitle: "Fetch Firebase Config by Signing in with Google",
-                      backgroundColor: tileColor,
-                      onTap: () {
-                        ns.pushSettings(context, OauthPanel());
-                      },
-                      trailing: ThemeSwitcher(
-                        iOSSkin: const Icon(CupertinoIcons.chevron_forward),
-                        materialSkin: const Icon(Icons.chevron_right),
-                      ),
+                  const SettingsDivider(),
+                  SettingsTile(
+                    leading: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Obx(() => Material(
+                          shape: ss.settings.skin.value == Skins.Samsung
+                              ? SquircleBorder(
+                                  side: BorderSide(color: context.theme.colorScheme.outline.withValues(alpha: 0.5), width: 1.0),
+                                )
+                              : null,
+                          color: Colors.transparent,
+                          borderRadius: ss.settings.skin.value == Skins.iOS ? BorderRadius.circular(6) : null,
+                          child: SizedBox(
+                              width: 31,
+                              height: 31,
+                              child: Center(
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(6),
+                                      color: Colors.white,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.grey.withValues(alpha: 0.5),
+                                          blurRadius: 0,
+                                          spreadRadius: 0.5,
+                                          offset: const Offset(0, 0),
+                                        ),
+                                      ],
+                                    ),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(6),
+                                      child: Image.asset("assets/images/google-sign-in.png",
+                                          width: 33, fit: BoxFit.contain)))))))
+                    ]),
+                    title: "Sign in with Google",
+                    subtitle: "Fetch Firebase Config by Signing in with Google",
+                    backgroundColor: tileColor,
+                    onTap: () {
+                      ns.pushSettings(context, OauthPanel());
+                    },
+                    trailing: ThemeSwitcher(
+                      iOSSkin: const Icon(CupertinoIcons.chevron_forward),
+                      materialSkin: const Icon(Icons.chevron_right),
                     ),
+                  ),
                   const SettingsDivider(),
                   SettingsTile(
                       leading: const SettingsLeadingIcon(
@@ -644,96 +512,13 @@ class _ServerManagementPanelState extends CustomState<ServerManagementPanel, voi
                         showSnackbar("Notice", "Fetched URL: $newUrl");
                         socket.restartSocket();
                       }),
-                  if (!kIsWeb)
-                    const SettingsDivider(),
-                  if (!kIsWeb)
-                    Obx(() => SettingsSwitch(
-                          initialVal: ss.settings.localhostPort.value != null,
-                          title: "Detect Localhost Address",
-                          subtitle: ss.settings.localhostPort.value != null
-                              ? "Configured Port: ${ss.settings.localhostPort.value}"
-                              : "Look up localhost address for a faster direct connection",
-                          backgroundColor: tileColor,
-                          leading: const SettingsLeadingIcon(
-                            iosIcon: CupertinoIcons.wifi,
-                            materialIcon: Icons.wifi,
-                            containerColor: Colors.green,
-                          ),
-                          onChanged: (bool val) async {
-                            if (val) {
-                              final TextEditingController portController = TextEditingController();
-                              await showDialog(
-                                  context: context,
-                                  builder: (_) {
-                                    return AlertDialog(
-                                      actions: [
-                                        TextButton(
-                                          child: Text("Cancel",
-                                              style: context.theme.textTheme.bodyLarge!
-                                                  .copyWith(color: context.theme.colorScheme.primary)),
-                                          onPressed: () => Get.back(),
-                                        ),
-                                        TextButton(
-                                          child: Text("OK",
-                                              style: context.theme.textTheme.bodyLarge!
-                                                  .copyWith(color: context.theme.colorScheme.primary)),
-                                          onPressed: () async {
-                                            if (portController.text.isEmpty || !portController.text.isNumericOnly) {
-                                              showSnackbar("Error", "Enter a valid port!");
-                                              return;
-                                            }
-                                            Navigator.of(context, rootNavigator: true).pop();
-                                            ss.settings.localhostPort.value = portController.text;
-                                          },
-                                        ),
-                                      ],
-                                      content: TextField(
-                                        controller: portController,
-                                        decoration: const InputDecoration(
-                                          labelText: "Port Number",
-                                          border: OutlineInputBorder(),
-                                        ),
-                                        keyboardType: TextInputType.number,
-                                      ),
-                                      title: Text("Enter Server Port", style: context.theme.textTheme.titleLarge),
-                                      backgroundColor: context.theme.colorScheme.properSurface,
-                                    );
-                                  });
-                            } else {
-                              ss.settings.localhostPort.value = null;
-                            }
-
-                            await ss.settings.saveOne('localhostPort');
-                            if (ss.settings.localhostPort.value == null) {
-                              http.originOverride = null;
-                            } else {
-                              NetworkTasks.detectLocalhost(createSnackbar: true);
-                            }
-                          },
-                        )),
-                  if (!kIsWeb)
-                    const SettingsDivider(),
-                  if (!kIsWeb)
-                    Obx(() => ss.settings.localhostPort.value != null
-                        ? SettingsSwitch(
-                            initialVal: ss.settings.useLocalIpv6.value,
-                            title: "Use IPv6",
-                            subtitle: "Do not enable this unless your environment supports IPv6",
-                            isThreeLine: true,
-                            onChanged: (bool val) {
-                              ss.settings.useLocalIpv6.value = val;
-                              NetworkTasks.detectLocalhost(createSnackbar: true);
-                            },
-                      leading: const SettingsLeadingIcon(iosIcon: CupertinoIcons.globe, materialIcon: Icons.network_check_outlined),
-                          )
-                        : const SizedBox.shrink()),
                 ]),
                 SettingsHeader(iosSubtitle: iosSubtitle, materialSubtitle: materialSubtitle, text: "Server Actions"),
                 SettingsSection(
                   backgroundColor: tileColor,
                   children: [
                     Obx(() => SettingsTile(
-                          title: "Fetch${kIsWeb || kIsDesktop ? "" : " & Share"} Server Logs",
+                          title: "Fetch Server Logs",
                           subtitle: controller.fetchStatus.value ??
                               (socket.state.value == SocketState.connected
                                   ? "Tap to fetch logs"
@@ -749,38 +534,15 @@ class _ServerManagementPanelState extends CustomState<ServerManagementPanel, voi
                             controller.fetchStatus.value = "Fetching logs, please wait...";
 
                             http.serverLogs().then((response) async {
-                              if (kIsDesktop) {
-                                String downloadsPath = (await getDownloadsDirectory())!.path;
-                                await File(join(downloadsPath, "main.log")).writeAsString(response.data['data']);
-                                controller.fetchStatus.value = null;
-                                return showSnackbar('Success', 'Saved logs to $downloadsPath!');
-                              }
 
-                              if (kIsWeb) {
-                                final bytes = utf8.encode(response.data['data']);
-                                final content = base64.encode(bytes);
-                                html.AnchorElement(
-                                    href: "data:application/octet-stream;charset=utf-16le;base64,$content")
-                                  ..setAttribute("download", "main.log")
-                                  ..click();
-                                controller.fetchStatus.value = null;
-                                return;
-                              }
-
-                              File logFile = File("${fs.appDocDir.path}/attachments/main.log");
-
-                              if (await logFile.exists()) {
-                                await logFile.delete();
-                              }
-
-                              await logFile.writeAsString(response.data['data']);
-
-                              try {
-                                Share.files([logFile.absolute.path]);
-                                controller.fetchStatus.value = null;
-                              } catch (ex) {
-                                controller.fetchStatus.value = "Failed to share file! ${ex.toString()}";
-                              }
+                              final bytes = utf8.encode(response.data['data']);
+                              final content = base64.encode(bytes);
+                              html.AnchorElement(
+                                  href: "data:application/octet-stream;charset=utf-16le;base64,$content")
+                                ..setAttribute("download", "main.log")
+                                ..click();
+                              controller.fetchStatus.value = null;
+                              return;
                             }).catchError((_) {
                               controller.fetchStatus.value = "Failed to fetch logs!";
                             });
@@ -917,22 +679,12 @@ class _ServerManagementPanelState extends CustomState<ServerManagementPanel, voi
 
                           // Perform the restart
                           try {
-                            if (Platform.isAndroid) {
-                              try {
-                                await mcs.invokeMethod(
-                                    "set-next-restart", {"value": DateTime.now().toUtc().millisecondsSinceEpoch});
-                              } catch (e, s) {
-                                Logger.error("Failed to update Firebase Database!", error: e, trace: s);
-                                showSnackbar("Error", "Something went wrong when updating Firebase Database!");
-                              }
+                            if (!isNullOrEmpty(ss.fcmData.firebaseURL)) {
+                              var db = FirebaseDatabase(databaseURL: ss.fcmData.firebaseURL);
+                              var ref = db.reference().child('config').child('nextRestart');
+                              await ref.set(DateTime.now().toUtc().millisecondsSinceEpoch);
                             } else {
-                              if (!isNullOrEmpty(ss.fcmData.firebaseURL)) {
-                                var db = FirebaseDatabase(databaseURL: ss.fcmData.firebaseURL);
-                                var ref = db.reference().child('config').child('nextRestart');
-                                await ref.set(DateTime.now().toUtc().millisecondsSinceEpoch);
-                              } else {
-                                await http.setRestartDateCF(ss.fcmData.projectID!);
-                              }
+                              await http.setRestartDateCF(ss.fcmData.projectID!);
                             }
                           } finally {
                             controller.isRestarting.value = false;

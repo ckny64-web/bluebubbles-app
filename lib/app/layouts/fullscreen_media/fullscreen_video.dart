@@ -224,73 +224,72 @@ class _FullscreenVideoState extends OptimizedState<FullscreenVideo> with Automat
                     alignment: Alignment.center,
                     children: <Widget>[
                       Video(controller: videoController, controls: (state) => Padding(
-                        padding: EdgeInsets.all(!kIsWeb && !kIsDesktop ? 0 : 20).copyWith(bottom: !kIsWeb && !kIsDesktop ? 10 : 0),
-                        child: kIsDesktop ? media_kit_video_controls.MaterialDesktopVideoControls(state) : media_kit_video_controls.MaterialVideoControls(state),
+                        padding: EdgeInsets.all(20).copyWith(bottom: 0),
+                        child: media_kit_video_controls.MaterialVideoControls(state),
                       ), filterQuality: FilterQuality.medium),
-                      if (kIsWeb || kIsDesktop)
-                        Obx(() {
-                        return MouseRegion(
-                          onEnter: (event) => _hover.value = true,
-                          onExit: (event) => _hover.value = false,
-                          child: AbsorbPointer(
-                            absorbing: !showPlayPauseOverlay.value && !_hover.value,
-                            child: AnimatedOpacity(
-                              opacity: _hover.value
-                                  ? 1
-                                  : showPlayPauseOverlay.value
-                                      ? 0.5
-                                      : 0,
-                              duration: const Duration(milliseconds: 100),
-                              child: Material(
-                                color: Colors.transparent,
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(40),
-                                  onTap: () async {
-                                    if (videoController.player.state.playing) {
-                                      await videoController.player.pause();
-                                      showPlayPauseOverlay.value = true;
-                                    } else {
-                                      await videoController.player.play();
-                                      showPlayPauseOverlay.value = false;
-                                    }
-                                  },
-                                  child: Container(
-                                    height: 75,
-                                    width: 75,
-                                    decoration: BoxDecoration(
-                                      color: context.theme.colorScheme.background.withValues(alpha: 0.5),
-                                      borderRadius: BorderRadius.circular(40),
+                      Obx(() {
+                      return MouseRegion(
+                        onEnter: (event) => _hover.value = true,
+                        onExit: (event) => _hover.value = false,
+                        child: AbsorbPointer(
+                          absorbing: !showPlayPauseOverlay.value && !_hover.value,
+                          child: AnimatedOpacity(
+                            opacity: _hover.value
+                                ? 1
+                                : showPlayPauseOverlay.value
+                                    ? 0.5
+                                    : 0,
+                            duration: const Duration(milliseconds: 100),
+                            child: Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(40),
+                                onTap: () async {
+                                  if (videoController.player.state.playing) {
+                                    await videoController.player.pause();
+                                    showPlayPauseOverlay.value = true;
+                                  } else {
+                                    await videoController.player.play();
+                                    showPlayPauseOverlay.value = false;
+                                  }
+                                },
+                                child: Container(
+                                  height: 75,
+                                  width: 75,
+                                  decoration: BoxDecoration(
+                                    color: context.theme.colorScheme.background.withValues(alpha: 0.5),
+                                    borderRadius: BorderRadius.circular(40),
+                                  ),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: Padding(
+                                    padding: EdgeInsets.only(
+                                      left: ss.settings.skin.value == Skins.iOS && !videoController.player.state.playing ? 17 : 10,
+                                      top: ss.settings.skin.value == Skins.iOS ? 13 : 10,
+                                      right: 10,
+                                      bottom: 10,
                                     ),
-                                    clipBehavior: Clip.antiAlias,
-                                    child: Padding(
-                                      padding: EdgeInsets.only(
-                                        left: ss.settings.skin.value == Skins.iOS && !videoController.player.state.playing ? 17 : 10,
-                                        top: ss.settings.skin.value == Skins.iOS ? 13 : 10,
-                                        right: 10,
-                                        bottom: 10,
-                                      ),
-                                      child: Obx(
-                                        () => videoController.player.state.playing
-                                            ? Icon(
-                                                ss.settings.skin.value == Skins.iOS ? CupertinoIcons.pause : Icons.pause,
-                                                color: context.iconColor,
-                                                size: 45,
-                                              )
-                                            : Icon(
-                                                ss.settings.skin.value == Skins.iOS ? CupertinoIcons.play : Icons.play_arrow,
-                                                color: context.iconColor,
-                                                size: 45,
-                                              ),
-                                      ),
+                                    child: Obx(
+                                      () => videoController.player.state.playing
+                                          ? Icon(
+                                              ss.settings.skin.value == Skins.iOS ? CupertinoIcons.pause : Icons.pause,
+                                              color: context.iconColor,
+                                              size: 45,
+                                            )
+                                          : Icon(
+                                              ss.settings.skin.value == Skins.iOS ? CupertinoIcons.play : Icons.play_arrow,
+                                              color: context.iconColor,
+                                              size: 45,
+                                            ),
                                     ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                        );
-                      }),
-                      if (!iOS && (kIsWeb || kIsDesktop))
+                        ),
+                      );
+                    }),
+                      if (!iOS)
                         Positioned(
                           top: 10,
                           left: 10,

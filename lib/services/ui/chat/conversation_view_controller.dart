@@ -15,7 +15,6 @@ import 'package:metadata_fetch/metadata_fetch.dart';
 import 'package:scroll_to_index/scroll_to_index.dart';
 import 'package:tuple/tuple.dart';
 import 'package:unicode_emojis/unicode_emojis.dart';
-import 'package:universal_io/io.dart';
 
 ConversationViewController cvc(Chat chat, {String? tag}) => Get.isRegistered<ConversationViewController>(tag: tag ?? chat.guid)
 ? Get.find<ConversationViewController>(tag: tag ?? chat.guid) : Get.put(ConversationViewController(chat, tag_: tag), tag: tag ?? chat.guid);
@@ -190,21 +189,14 @@ class ConversationViewController extends StatefulController with GetSingleTicker
     final file = queued.item2;
     Uint8List? tmpData;
     // If it's an image, compress the image when loading it
-    if (kIsWeb || file.path == null) {
-      if (attachment.mimeType?.contains("image/tif") ?? false) {
-        final receivePort = ReceivePort();
-        await Isolate.spawn(unsupportedToPngIsolate, IsolateData(file, receivePort.sendPort));
-        // Get the processed image from the isolate.
-        final image = await receivePort.first as Uint8List?;
-        tmpData = image;
-      } else {
-        tmpData = file.bytes;
-      }
-    } else if (attachment.canCompress) {
-      tmpData = await as.loadAndGetProperties(attachment, actualPath: file.path!);
-      // All other attachments can be held in memory as bytes
+    if (attachment.mimeType?.contains("image/tif") ?? false) {
+      final receivePort = ReceivePort();
+      await Isolate.spawn(unsupportedToPngIsolate, IsolateData(file, receivePort.sendPort));
+      // Get the processed image from the isolate.
+      final image = await receivePort.first as Uint8List?;
+      tmpData = image;
     } else {
-      tmpData = await File(file.path!).readAsBytes();
+      tmpData = file.bytes;
     }
     if (tmpData == null) {
       queued.item4.complete(Uint8List.fromList([]));

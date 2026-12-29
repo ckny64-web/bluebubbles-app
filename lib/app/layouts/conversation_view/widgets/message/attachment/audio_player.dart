@@ -1,4 +1,3 @@
-import 'package:universal_io/io.dart';
 
 import 'package:audio_waveforms/audio_waveforms.dart';
 import 'package:bluebubbles/app/wrappers/stateful_boilerplate.dart';
@@ -28,7 +27,7 @@ class AudioPlayer extends StatefulWidget {
 
   @override
   OptimizedState createState() =>
-      kIsDesktop ? _DesktopAudioPlayerState() : _AudioPlayerState();
+      _AudioPlayerState();
 }
 
 class _AudioPlayerState extends OptimizedState<AudioPlayer>
@@ -156,115 +155,6 @@ class _AudioPlayerState extends OptimizedState<AudioPlayer>
               ),
             ),
         ]));
-  }
-
-  @override
-  bool get wantKeepAlive => true;
-}
-
-class _DesktopAudioPlayerState extends OptimizedState<AudioPlayer>
-    with AutomaticKeepAliveClientMixin, SingleTickerProviderStateMixin {
-  Attachment? get attachment => widget.attachment;
-
-  PlatformFile get file => widget.file;
-
-  ConversationViewController? get cvController => widget.controller;
-
-  Player? controller;
-  late final animController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 400),
-      animationBehavior: AnimationBehavior.preserve);
-
-  @override
-  void initState() {
-    super.initState();
-    if (attachment != null)
-      controller = cvController?.audioPlayersDesktop[attachment!.guid];
-    updateObx(() {
-      initBytes();
-    });
-  }
-
-  @override
-  void dispose() {
-    if (attachment == null) {
-      controller?.dispose();
-    }
-    animController.dispose();
-    super.dispose();
-  }
-
-  void initBytes() async {
-    if (attachment != null)
-      controller = cvController?.audioPlayersDesktop[attachment!.guid];
-    if (controller == null) {
-      controller = Player()
-        ..stream.position.listen((position) => setState(() {}))
-        ..stream.completed.listen((bool completed) async {
-          if (completed) {
-            await controller!.seek(Duration.zero);
-            if (Platform.isLinux) {
-              await controller!.pause();
-            }
-            animController.reverse();
-          }
-          setState(() {});
-        });
-      await controller!.setPlaylistMode(PlaylistMode.none);
-      await controller!.open(Media(file.path!), play: false);
-      if (attachment != null)
-        cvController?.audioPlayersDesktop[attachment!.guid!] = controller!;
-    }
-    setState(() {});
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    super.build(context);
-    return Padding(
-        padding: const EdgeInsets.all(5),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              onPressed: () async {
-                if (controller == null) return;
-                if (controller!.state.playing) {
-                  animController.reverse();
-                  await controller!.pause();
-                } else {
-                  animController.forward();
-                  await controller!.play();
-                }
-                setState(() {});
-              },
-              icon: AnimatedIcon(
-                icon: AnimatedIcons.play_pause,
-                progress: animController,
-              ),
-              color: context.theme.colorScheme.properOnSurface,
-              visualDensity: VisualDensity.compact,
-            ),
-            if (controller != null)
-              SizedBox(
-                height: 30,
-                child: Slider(
-                  value: controller!.state.position.inSeconds.toDouble(),
-                  onChanged: (double value) {
-                    controller!.seek(Duration(seconds: value.toInt()));
-                  },
-                  min: 0,
-                  max: controller!.state.duration.inSeconds.toDouble(),
-                ),
-              ),
-            Padding(
-              padding: const EdgeInsets.only(left: 10, right: 16),
-              child: Text(
-                  "${prettyDuration(controller?.state.position ?? Duration.zero)} / ${prettyDuration(controller?.state.duration ?? Duration.zero)}"),
-            )
-          ],
-        ));
   }
 
   @override

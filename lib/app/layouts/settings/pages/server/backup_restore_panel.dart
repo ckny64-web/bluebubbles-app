@@ -6,7 +6,6 @@ import 'package:bluebubbles/app/wrappers/stateful_boilerplate.dart';
 import 'package:bluebubbles/database/models.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:bluebubbles/utils/logger/logger.dart';
-import 'package:bluebubbles/utils/share.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
@@ -17,10 +16,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart' hide Response;
 import 'package:intl/intl.dart';
 import 'package:path/path.dart' hide context;
-import 'package:path_provider/path_provider.dart';
 import 'package:universal_html/html.dart' as html;
-import 'package:universal_io/io.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class BackupRestorePanel extends StatefulWidget {
   BackupRestorePanel({
@@ -84,21 +80,8 @@ class _BackupRestorePanelState extends OptimizedState<BackupRestorePanel> {
   Future<String> defaultName() async {
     DeviceInfoPlugin deviceInfo = DeviceInfoPlugin();
 
-    if (Platform.isAndroid) {
-      AndroidDeviceInfo androidInfo = await deviceInfo.androidInfo;
-      return "Android (${androidInfo.model})";
-    } else if (kIsWeb) {
-      WebBrowserInfo webInfo = await deviceInfo.webBrowserInfo;
-      return "Web (${webInfo.browserName.name})";
-    } else if (Platform.isWindows) {
-      WindowsDeviceInfo windowsInfo = await deviceInfo.windowsInfo;
-      return "Windows (${windowsInfo.computerName})";
-    } else if (Platform.isLinux) {
-      LinuxDeviceInfo linuxInfo = await deviceInfo.linuxInfo;
-      return "Linux (${linuxInfo.name})";
-    }
-
-    return "Unknown Device";
+    WebBrowserInfo webInfo = await deviceInfo.webBrowserInfo;
+    return "Web (${webInfo.browserName.name})";
   }
 
   Future<bool?> showMethodDialog() async {
@@ -409,49 +392,13 @@ class _BackupRestorePanelState extends OptimizedState<BackupRestorePanel> {
                             } else {
                               String directoryPath = "/storage/emulated/0/Download/BB-Settings-";
                               String filePath = "$directoryPath$name.json";
-                              if (kIsWeb) {
-                                final bytes = utf8.encode(jsonEncode(json));
-                                final content = base64.encode(bytes);
-                                html.AnchorElement(
-                                    href: "data:application/octet-stream;charset=utf-16le;base64,$content")
-                                  ..setAttribute("download", basename(filePath))
-                                  ..click();
-                                return;
-                              }
-                              if (kIsDesktop) {
-                                String? _filePath = await FilePicker.platform.saveFile(
-                                  initialDirectory: (await getDownloadsDirectory())?.path,
-                                  dialogTitle: 'Choose a location to save this file',
-                                  fileName: "BB-Settings-$name.json",
-                                  type: FileType.custom,
-                                  allowedExtensions: ["json"],
-                                );
-                                if (_filePath == null) {
-                                  return showSnackbar('Failed', 'You didn\'t select a file path!');
-                                }
-                                filePath = _filePath;
-                              }
-                              File file = File(filePath);
-                              await file.create(recursive: true);
-                              String jsonString = jsonEncode(json);
-                              await file.writeAsString(jsonString);
-                              showSnackbar(
-                                "Success",
-                                "Settings exported successfully to ${kIsDesktop ? filePath : "downloads folder"}",
-                                durationMs: kIsDesktop ? 4000 : 2000,
-                                button: TextButton(
-                                  style: TextButton.styleFrom(
-                                    backgroundColor: Get.theme.colorScheme.secondary,
-                                  ),
-                                  onPressed: () {
-                                    if (kIsDesktop) {
-                                      launchUrl(Uri.file(dirname(filePath)));
-                                    }
-                                    Share.files([filePath]);
-                                  },
-                                  child: Text(kIsDesktop ? "OPEN FOLDER": "SHARE", style: TextStyle(color: context.theme.colorScheme.onSecondary)),
-                                ),
-                              );
+                              final bytes = utf8.encode(jsonEncode(json));
+                              final content = base64.encode(bytes);
+                              html.AnchorElement(
+                                  href: "data:application/octet-stream;charset=utf-16le;base64,$content")
+                                ..setAttribute("download", basename(filePath))
+                                ..click();
+                              return;
                             }
                             setState(() {
                               fetching = true;
@@ -828,50 +775,13 @@ class _BackupRestorePanelState extends OptimizedState<BackupRestorePanel> {
                             String directoryPath = "/storage/emulated/0/Download/BlueBubbles-theming-";
                             DateTime now = DateTime.now().toLocal();
                             String filePath = "$directoryPath${now.year}${now.month}${now.day}_${now.hour}${now.minute}${now.second}.json";
-                            if (kIsWeb) {
-                              final bytes = utf8.encode(jsonStr);
-                              final content = base64.encode(bytes);
-                              html.AnchorElement(
-                                  href: "data:application/octet-stream;charset=utf-16le;base64,$content")
-                                ..setAttribute("download", basename(filePath))
-                                ..click();
-                              return;
-                            }
-                            if (kIsDesktop) {
-                              String? _filePath = await FilePicker.platform.saveFile(
-                                initialDirectory: (await getDownloadsDirectory())?.path,
-                                dialogTitle: 'Choose a location to save this file',
-                                fileName: "BlueBubbles-theming-${now.year}${now.month}${now.day}_${now
-                                    .hour}${now.minute}${now.second}.json",
-                                type: FileType.custom,
-                                allowedExtensions: ["json"],
-                              );
-                              if (_filePath == null) {
-                                return showSnackbar('Failed', 'You didn\'t select a file path!');
-                              }
-                              filePath = _filePath;
-                            }
-                            File file = File(filePath);
-                            await file.create(recursive: true);
-                            await file.writeAsString(jsonStr);
-                            showSnackbar(
-                              "Success",
-                              "Theming exported successfully to ${kIsDesktop ? filePath : "downloads folder"}",
-                              durationMs: kIsDesktop ? 4000 : 2000,
-                              button: TextButton(
-                                style: TextButton.styleFrom(
-                                  backgroundColor: Get.theme.colorScheme.secondary,
-                                ),
-                                onPressed: () {
-                                  if (kIsDesktop) {
-                                    launchUrl(Uri.file(dirname(filePath)));
-                                    return;
-                                  }
-                                  Share.files([filePath]);
-                                },
-                                child: Text(kIsDesktop ? "OPEN FOLDER" : "SHARE", style: TextStyle(color: context.theme.colorScheme.onSecondary)),
-                              ),
-                            );
+                            final bytes = utf8.encode(jsonStr);
+                            final content = base64.encode(bytes);
+                            html.AnchorElement(
+                                href: "data:application/octet-stream;charset=utf-16le;base64,$content")
+                              ..setAttribute("download", basename(filePath))
+                              ..click();
+                            return;
                           }
                           setState(() {
                             fetching = true;

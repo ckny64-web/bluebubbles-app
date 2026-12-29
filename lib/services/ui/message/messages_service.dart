@@ -7,7 +7,6 @@ import 'package:bluebubbles/database/models.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:collection/collection.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart' hide Response;
 
@@ -71,7 +70,7 @@ class MessagesService extends GetxController {
           }
           currentCount = newCount;
         });
-      } else if (kIsWeb) {
+      } else {
         countSub = WebListeners.newMessage.listen((tuple) {
           if (tuple.item2?.guid == chat.guid) {
             _handleNewMessage(tuple.item1);
@@ -107,15 +106,6 @@ class MessagesService extends GetxController {
 
   Future<void> _handleNewMessage(Message message) async {
     message.handle = message.getHandle();
-    if (message.hasAttachments && !kIsWeb) {
-      message.attachments = List<Attachment>.from(message.dbAttachments);
-      // we may need an artificial delay in some cases since the attachment
-      // relation is initialized after message itself is saved
-      if (message.attachments.isEmpty) {
-        await Future.delayed(const Duration(milliseconds: 250));
-        message.attachments = List<Attachment>.from(message.dbAttachments);
-      }
-    }
     // add this as a reaction if needed, update thread originators and associated messages
     if (message.associatedMessageGuid != null) {
       struct.getMessage(message.associatedMessageGuid!)?.associatedMessages.add(message);
@@ -156,18 +146,13 @@ class MessagesService extends GetxController {
         // get from server and save
         final fromServer = await cm.getMessages(chat.guid, offset: offset, limit: limit);
         final temp = await MessageHelper.bulkAddMessages(chat, fromServer, checkForLatestMessageText: false);
-        if (!kIsWeb) {
-          // re-fetch from the DB because it will find handles / associated messages for us
-          _messages = await Chat.getMessagesAsync(chat, offset: offset, limit: limit);
-        } else {
-          final reactions = temp.where((e) => e.associatedMessageGuid != null);
-          for (Message m in reactions) {
-            final associatedMessage = temp.firstWhereOrNull((element) => element.guid == m.associatedMessageGuid);
-            associatedMessage?.hasReactions = true;
-            associatedMessage?.associatedMessages.add(m);
-          }
-          _messages = temp;
+        final reactions = temp.where((e) => e.associatedMessageGuid != null);
+        for (Message m in reactions) {
+          final associatedMessage = temp.firstWhereOrNull((element) => element.guid == m.associatedMessageGuid);
+          associatedMessage?.hasReactions = true;
+          associatedMessage?.associatedMessages.add(m);
         }
+        _messages = temp;
       }
     } catch (e, s) {
       return Future.error(e, s);

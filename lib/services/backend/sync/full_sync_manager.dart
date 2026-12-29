@@ -1,15 +1,11 @@
 import 'package:async_task/async_task_extension.dart';
 import 'package:bluebubbles/utils/logger/logger.dart';
-import 'package:bluebubbles/helpers/helpers.dart';
 import 'package:bluebubbles/services/backend/sync/sync_manager_impl.dart';
 import 'package:bluebubbles/database/models.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import 'package:get/get.dart' hide Response;
 import 'package:tuple/tuple.dart';
-import 'package:universal_io/io.dart';
-import 'package:windows_taskbar/windows_taskbar.dart';
 
 class FullSyncManager extends SyncManager {
   final tag = 'FullSyncManager';
@@ -36,9 +32,6 @@ class FullSyncManager extends SyncManager {
     }
 
     super.start();
-    if (kIsDesktop && Platform.isWindows) {
-      await WindowsTaskbar.setProgressMode(TaskbarProgressMode.indeterminate);
-    }
     addToOutput('Full sync is starting...');
     addToOutput("Reloading your contacts...");
     await ss.getServerDetails(refresh: true);
@@ -61,107 +54,27 @@ class FullSyncManager extends SyncManager {
     }
 
     try {
-      int completedChats = 0;
-      if (kIsDesktop && Platform.isWindows) {
-        await WindowsTaskbar.setProgressMode(TaskbarProgressMode.normal);
-      }
       await for (final chatEvent in streamChatPages(totalChats)) {
         double chatProgress = chatEvent.item1;
         List<Chat> newChats = chatEvent.item2;
 
         addToOutput('Saving chunk of ${newChats.length} chat(s)...');
 
-        // 1: Asynchronously save the chats
-        // This returns the IDs, so we need to fetch them next
-        List<Chat> chats = await Chat.bulkSyncChats(newChats);
-
-        int deletedChats = 0;
-
-        // 2: For each chat, get the messages.
-        // We will stream the messages by page
-        for (final chat in chats) {
-          if (kIsWeb || (chat.chatIdentifier ?? "").startsWith("urn:biz")) continue;
-          try {
-            await for (final messageEvent in streamChatMessages(chat.guid, messageCount, batchSize: messageCount)) {
-              List<Message> newMessages = messageEvent.item2;
-              String? displayName = chat.guid;
-              if (chat.displayName != null && chat.displayName!.isNotEmpty) {
-                displayName = chat.displayName;
-              } else if (displayName.contains(';-;')) {
-                String addr = displayName.split(';-;')[1];
-                Contact? contact = cs.getContact(addr);
-                if (contact != null) {
-                  displayName = contact.displayName;
-                } else if (!addr.contains("@")) {
-                  displayName = await formatPhoneNumber(addr);
-                } else {
-                  displayName = addr;
-                }
-              }
-
-              if (chat.participants.isEmpty) {
-                addToOutput('Deleting chat: $displayName (no participants were found)');
-                Chat.softDelete(chat);
-                deletedChats++;
-                continue;
-              }
-              if (newMessages.isEmpty && skipEmptyChats) {
-                addToOutput('Deleting chat: $displayName (skip empty chats was selected)');
-                Chat.softDelete(chat);
-                deletedChats++;
-                continue;
-              }
-
-              addToOutput('Saving chunk of ${newMessages.length} message(s) for chat: $displayName');
-
-              // Asyncronously save the messages
-              List<Message> insertedMessages = await Message.bulkSaveNewMessages(chat, newMessages);
-              messagesSynced += insertedMessages.length;
-
-              // Increment how many chats we've synced, then set the progress
-              completedChats += 1;
-              setProgress(completedChats, (totalChats ?? newChats.length) - deletedChats);
-              chatsSynced += 1;
-              if (kIsDesktop && Platform.isWindows) {
-                await WindowsTaskbar.setProgress(completedChats, (totalChats ?? newChats.length) - deletedChats);
-              }
-              // If we're supposed to be stopping, break out
-              if (status.value == SyncStatus.STOPPING) break;
-            }
-          } catch (ex, stack) {
-            addToOutput('Failed to sync chat messages! Error: ${ex.toString()}', level: LogLevel.ERROR);
-            Logger.debug("StackTrace: $stack", tag: tag);
-            Logger.debug('Error: ${ex.toString()}', tag: tag);
-          }
-
-          // If we're supposed to be stopping, break out
-          if (status.value == SyncStatus.STOPPING) break;
-        }
+        // Messages are fetched from the server when a chat is opened
+        await Chat.bulkSyncChats(newChats);
 
         if (chatProgress >= 1.0) {
           // When we've hit the last chunk, we're finished
           await complete();
-          if (kIsDesktop && Platform.isWindows) {
-            await WindowsTaskbar.setProgressMode(TaskbarProgressMode.noProgress);
-            await WindowsTaskbar.setFlashTaskbarAppIcon(mode: TaskbarFlashMode.timernofg);
-          }
         } else if (status.value == SyncStatus.STOPPING) {
           // If we are supposed to be stopping, complete the future
           if (completer != null && !completer!.isCompleted) completer!.complete();
-          if (kIsDesktop && Platform.isWindows) {
-            await WindowsTaskbar.setProgressMode(TaskbarProgressMode.noProgress);
-            await WindowsTaskbar.setFlashTaskbarAppIcon(mode: TaskbarFlashMode.timernofg);
-          }
         }
       }
     } catch (e, s) {
       addToOutput('Failed to sync chats! Error: ${e.toString()}', level: LogLevel.ERROR);
       addToOutput(s.toString(), level: LogLevel.ERROR);
       completeWithError(e.toString());
-      if (kIsDesktop && Platform.isWindows) {
-        await WindowsTaskbar.setProgressMode(TaskbarProgressMode.error);
-        await WindowsTaskbar.setFlashTaskbarAppIcon(mode: TaskbarFlashMode.timernofg);
-      }
     }
 
     return completer!.future;
@@ -182,7 +95,7 @@ class FullSyncManager extends SyncManager {
     for (int i = 0; i < batches; i++) {
       // Fetch the chats and throw an error if we don't get back a good response.
       // Throwing an error should cancel the sync
-      Response chatPage = await http.chats(offset: i * countPerBatch, limit: countPerBatch, sort: kIsWeb ? "lastmessage" : null);
+      Response chatPage = await http.chats(offset: i * countPerBatch, limit: countPerBatch, sort: "lastmessage");
       dynamic data = chatPage.data;
       if (chatPage.statusCode != 200) {
         throw ChatRequestException(

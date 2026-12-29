@@ -14,7 +14,6 @@ import 'package:get/get.dart' hide GetStringUtils;
 import 'package:material_color_utilities/material_color_utilities.dart' as mui_utils;
 import 'package:simple_animations/simple_animations.dart';
 import 'package:tuple/tuple.dart';
-import 'package:universal_io/io.dart';
 
 ThemesService ts = Get.isRegistered<ThemesService>() ? Get.find<ThemesService>() : Get.put(ThemesService());
 
@@ -30,9 +29,6 @@ class ThemesService extends GetxService {
 
   Future<void> init() async {
     monetPalette = await DynamicColorPlugin.getCorePalette();
-    if (kIsDesktop) {
-      desktopAccentColor = await DynamicColorPlugin.getAccentColor();
-    }
   }
 
   final oledDarkTheme = FlexColorScheme(
@@ -224,7 +220,7 @@ class ThemesService extends GetxService {
   }
   
   Tuple2 getStructsFromData(ThemeData light, ThemeData dark) {
-    return Platform.isWindows ? _applyWindowsAccent(light, dark) : _applyMonet(light, dark);
+    return _applyMonet(light, dark);
   }
 
   Future<ThemeStruct> revertToPreviousDarkTheme() async {
@@ -401,79 +397,4 @@ class ThemesService extends GetxService {
     return Tuple2(light, dark);
   }
 
-  Tuple2<ThemeData, ThemeData> _applyWindowsAccent(ThemeData light, ThemeData dark) {
-    if (desktopAccentColor == null || !ss.settings.useDesktopAccent.value) {
-      return Tuple2(light, dark);
-    }
-
-    CorePalette palette = CorePalette.of(desktopAccentColor!.value);
-
-    light = light.copyWith(
-      colorScheme: light.colorScheme.copyWith(
-        primary: Color(palette.primary.get(40)),
-        onPrimary: Color(palette.primary.get(100)),
-        primaryContainer: Color(palette.primary.get(90)),
-        onPrimaryContainer: Color(palette.primary.get(10)),
-        secondary: light.colorScheme.secondary.harmonizeWith(Color(palette.secondary.get(40))),
-        onSecondary: light.colorScheme.onSecondary.harmonizeWith(Color(palette.secondary.get(100))),
-        secondaryContainer: light.colorScheme.secondaryContainer.harmonizeWith(Color(palette.secondary.get(90))),
-        onSecondaryContainer: light.colorScheme.onSecondaryContainer.harmonizeWith(Color(palette.secondary.get(10))),
-        tertiary: light.colorScheme.tertiary.harmonizeWith(Color(palette.tertiary.get(40))),
-        onTertiary: light.colorScheme.onTertiary.harmonizeWith(Color(palette.tertiary.get(100))),
-        tertiaryContainer: light.colorScheme.tertiaryContainer.harmonizeWith(Color(palette.tertiary.get(90))),
-        onTertiaryContainer: light.colorScheme.onTertiaryContainer.harmonizeWith(Color(palette.tertiary.get(10))),
-        error: light.colorScheme.error.harmonizeWith(Color(palette.error.get(40))),
-        onError: light.colorScheme.onError.harmonizeWith(Color(palette.error.get(100))),
-        errorContainer: light.colorScheme.errorContainer.harmonizeWith(Color(palette.error.get(90))),
-        onErrorContainer: light.colorScheme.onErrorContainer.harmonizeWith(Color(palette.error.get(10))),
-        background: light.colorScheme.background.harmonizeWith(Color(palette.neutral.get(99))),
-        onBackground: light.colorScheme.onBackground.harmonizeWith(Color(palette.neutral.get(10))),
-        surface: light.colorScheme.surface.harmonizeWith(Color(palette.neutral.get(99))),
-        onSurface: light.colorScheme.onSurface.harmonizeWith(Color(palette.neutral.get(10))),
-        surfaceVariant: light.colorScheme.surfaceVariant.harmonizeWith(Color(palette.neutralVariant.get(90))),
-        onSurfaceVariant: light.colorScheme.onSurfaceVariant.harmonizeWith(Color(palette.neutralVariant.get(30))),
-        outline: light.colorScheme.outline.harmonizeWith(Color(palette.neutralVariant.get(50))),
-        outlineVariant: light.colorScheme.outlineVariant.harmonizeWith(Color(palette.neutralVariant.get(80))),
-        shadow: light.colorScheme.shadow.harmonizeWith(Color(palette.neutral.get(0))),
-        inverseSurface: light.colorScheme.inverseSurface.harmonizeWith(Color(palette.neutral.get(20))),
-        onInverseSurface: light.colorScheme.onInverseSurface.harmonizeWith(Color(palette.neutral.get(95))),
-        inversePrimary: light.colorScheme.inversePrimary.harmonizeWith(Color(palette.primary.get(80))),
-        scrim: light.colorScheme.outlineVariant.harmonizeWith(Color(palette.neutral.get(0))),
-      ),
-    );
-    dark = dark.copyWith(
-      colorScheme: dark.colorScheme.copyWith(
-        primary: Color(palette.primary.get(80)),
-        onPrimary: Color(palette.primary.get(20)),
-        primaryContainer: Color(palette.primary.get(30)),
-        onPrimaryContainer: Color(palette.primary.get(90)),
-        secondary: dark.colorScheme.secondary.harmonizeWith(Color(palette.secondary.get(80))),
-        onSecondary: dark.colorScheme.onSecondary.harmonizeWith(Color(palette.secondary.get(20))),
-        secondaryContainer: dark.colorScheme.secondaryContainer.harmonizeWith(Color(palette.secondary.get(30))),
-        onSecondaryContainer: dark.colorScheme.onSecondaryContainer.harmonizeWith(Color(palette.secondary.get(90))),
-        tertiary: dark.colorScheme.tertiary.harmonizeWith(Color(palette.tertiary.get(80))),
-        onTertiary: dark.colorScheme.onTertiary.harmonizeWith(Color(palette.tertiary.get(20))),
-        tertiaryContainer: dark.colorScheme.tertiaryContainer.harmonizeWith(Color(palette.tertiary.get(30))),
-        onTertiaryContainer: dark.colorScheme.onTertiaryContainer.harmonizeWith(Color(palette.tertiary.get(90))),
-        error: dark.colorScheme.error.harmonizeWith(Color(palette.error.get(80))),
-        onError: dark.colorScheme.onError.harmonizeWith(Color(palette.error.get(20))),
-        errorContainer: dark.colorScheme.errorContainer.harmonizeWith(Color(palette.error.get(30))),
-        onErrorContainer: dark.colorScheme.onErrorContainer.harmonizeWith(Color(palette.error.get(80))),
-        background: dark.colorScheme.background.harmonizeWith(Color(palette.neutral.get(10))),
-        onBackground: dark.colorScheme.onBackground.harmonizeWith(Color(palette.neutral.get(90))),
-        surface: dark.colorScheme.surface.harmonizeWith(Color(palette.neutral.get(10))),
-        onSurface: dark.colorScheme.onSurface.harmonizeWith(Color(palette.neutral.get(90))),
-        surfaceVariant: dark.colorScheme.surfaceVariant.harmonizeWith(Color(palette.neutralVariant.get(30))),
-        onSurfaceVariant: dark.colorScheme.onSurfaceVariant.harmonizeWith(Color(palette.neutralVariant.get(80))),
-        outline: dark.colorScheme.outline.harmonizeWith(Color(palette.neutralVariant.get(60))),
-        outlineVariant: dark.colorScheme.outlineVariant.harmonizeWith(Color(palette.neutralVariant.get(30))),
-        shadow: dark.colorScheme.shadow.harmonizeWith(Color(palette.neutral.get(0))),
-        inverseSurface: dark.colorScheme.inverseSurface.harmonizeWith(Color(palette.neutral.get(90))),
-        onInverseSurface: dark.colorScheme.onInverseSurface.harmonizeWith(Color(palette.neutral.get(20))),
-        inversePrimary: dark.colorScheme.inversePrimary.harmonizeWith(Color(palette.primary.get(40))),
-        scrim: dark.colorScheme.outlineVariant.harmonizeWith(Color(palette.neutral.get(0))),
-      ),
-    );
-    return Tuple2(light, dark);
-  }
 }

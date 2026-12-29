@@ -1,7 +1,6 @@
 import 'package:bluebubbles/app/layouts/conversation_list/pages/conversation_list.dart';
 import 'package:bluebubbles/app/wrappers/stateful_boilerplate.dart';
 import 'package:bluebubbles/app/wrappers/theme_switcher.dart';
-import 'package:bluebubbles/helpers/helpers.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
@@ -50,33 +49,10 @@ class _ConversationListFABState extends CustomState<ConversationListFAB, void, C
 
   @override
   Widget build(BuildContext context) {
-    final widget = Obx(() => Column(
+    final widget = Column(
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        if (ss.settings.cameraFAB.value && iOS && !kIsWeb && !kIsDesktop)
-          ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: 45,
-              maxHeight: 45,
-            ),
-            child: FloatingActionButton(
-              child: Icon(
-                iOS ? CupertinoIcons.camera : Icons.photo_camera,
-                size: 20,
-                color: context.theme.colorScheme.onPrimaryContainer
-              ),
-              onPressed: () => controller.openCamera(context),
-              heroTag: null,
-              backgroundColor: context.theme.colorScheme.primaryContainer,
-            ),
-          ),
-        if (ss.settings.cameraFAB.value && iOS && !kIsWeb && !kIsDesktop)
-          const SizedBox(
-            height: 10,
-          ),
         InkWell(
-          onLongPress: iOS || !ss.settings.cameraFAB.value || kIsWeb || kIsDesktop
-            ? null : () => controller.openCamera(context),
           child: FloatingActionButton(
             backgroundColor: context.theme.colorScheme.primary,
             child: Icon(
@@ -88,7 +64,7 @@ class _ConversationListFABState extends CustomState<ConversationListFAB, void, C
           ),
         ),
       ],
-    ));
+    );
 
     return ThemeSwitcher(
       iOSSkin: widget,
@@ -126,8 +102,6 @@ class _ConversationListFABState extends CustomState<ConversationListFAB, void, C
               Positioned(
                 right: material ? 15 : 0,
                 child: InkWell(
-                  onLongPress: ss.settings.cameraFAB.value && !kIsWeb && !kIsDesktop
-                      ? () => controller.openCamera(context) : null,
                   child: Container(
                     height: 65,
                     padding: const EdgeInsets.only(right: 4.5, bottom: 9),

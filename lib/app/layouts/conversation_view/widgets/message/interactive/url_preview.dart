@@ -7,7 +7,6 @@ import 'package:bluebubbles/helpers/helpers.dart';
 import 'package:bluebubbles/database/models.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:collection/collection.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:html/parser.dart' as parser;
@@ -47,11 +46,7 @@ class _UrlPreviewState extends OptimizedState<UrlPreview> with AutomaticKeepAliv
       // refers to a location widget
       if (widget.file != null) {
         String? _location;
-        if (kIsWeb || widget.file!.path == null) {
-          _location = utf8.decode(widget.file!.bytes!);
-        } else {
-          _location = await File(widget.file!.path!).readAsString();
-        }
+        _location = utf8.decode(widget.file!.bytes!);
         dataOverride = UrlPreviewData(
           title: data.title,
           siteName: data.siteName,

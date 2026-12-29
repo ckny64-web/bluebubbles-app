@@ -13,7 +13,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart' hide Response;
-import 'package:numberpicker/numberpicker.dart';
 
 class CreateScheduledMessage extends StatefulWidget {
   CreateScheduledMessage({
@@ -132,11 +131,7 @@ class _CreateScheduledMessageState extends OptimizedState<CreateScheduledMessage
               "intervalType": frequency,
             });
           }
-          if (kIsDesktop) {
-            Get.close(1);
-          } else {
-            Navigator.of(context).pop();
-          }
+          Navigator.of(context).pop();
           if (response.statusCode == 200 && response.data != null) {
             final data = widget.existing != null ? widget.existing!.toJson() : response.data['data'];
             // merge new with old
@@ -279,12 +274,11 @@ class _CreateScheduledMessageState extends OptimizedState<CreateScheduledMessage
                             padding: const EdgeInsets.only(left: 15.0),
                             child: Text("Repeat every:", style: context.theme.textTheme.bodyLarge!),
                           ),
-                          if (kIsWeb || kIsDesktop)
-                            const Spacer(),
+                          const Spacer(),
                           Expanded(
                             child: Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 15.0),
-                              child: kIsWeb || kIsDesktop ? Padding(
+                              child: Padding(
                                 padding: const EdgeInsets.symmetric(vertical: 5.0),
                                 child: TextField(
                                   controller: numberController,
@@ -297,16 +291,6 @@ class _CreateScheduledMessageState extends OptimizedState<CreateScheduledMessage
                                     FilteringTextInputFormatter.allow(RegExp(r'^[1-9]\d?$|^100$|^$'), replacementString: numberController.text),
                                   ],
                                 ),
-                              ) : NumberPicker(
-                                value: interval,
-                                minValue: 1,
-                                maxValue: 100,
-                                itemWidth: 50,
-                                haptics: true,
-                                axis: Axis.horizontal,
-                                textStyle: context.theme.textTheme.bodyLarge!,
-                                selectedTextStyle: context.theme.textTheme.headlineMedium!.copyWith(color: context.theme.colorScheme.primary),
-                                onChanged: (value) => setState(() => interval = value),
                               ),
                             ),
                           ),

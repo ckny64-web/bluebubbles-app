@@ -1,4 +1,3 @@
-import 'package:universal_io/io.dart';
 import 'dart:math';
 
 import 'package:bluebubbles/app/layouts/settings/widgets/content/next_button.dart';
@@ -6,7 +5,6 @@ import 'package:bluebubbles/helpers/helpers.dart';
 import 'package:bluebubbles/app/layouts/settings/widgets/settings_widgets.dart';
 import 'package:bluebubbles/app/wrappers/theme_switcher.dart';
 import 'package:bluebubbles/app/wrappers/stateful_boilerplate.dart';
-import 'package:bluebubbles/services/services.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -150,7 +148,7 @@ class _AboutPanelState extends OptimizedState<AboutPanel> {
                                 iconTheme: IconThemeData(color: context.theme.colorScheme.primary),
                                 centerTitle: iOS,
                                 title: Padding(
-                                  padding: EdgeInsets.only(top: kIsDesktop ? 20 : 0),
+                                  padding: EdgeInsets.only(top: 0),
                                   child: Text(
                                     "Changelog",
                                     style: context.theme.textTheme.titleLarge,
@@ -223,162 +221,160 @@ class _AboutPanelState extends OptimizedState<AboutPanel> {
                         containerColor: Colors.green,
                       ),
                     ),
-                    if (kIsWeb || kIsDesktop)
-                      const SettingsDivider(),
-                    if (kIsWeb || kIsDesktop)
-                      SettingsTile(
-                        title: "Keyboard Shortcuts",
-                        onTap: () {
-                          showDialog(
-                              context: context,
-                              builder: (BuildContext context) {
-                                return AlertDialog(
-                                  title: Text('Keyboard Shortcuts', style: context.theme.textTheme.titleLarge),
-                                  scrollable: true,
-                                  backgroundColor: context.theme.colorScheme.properSurface,
-                                  content: Container(
-                                    height: MediaQuery.of(context).size.height / 2,
-                                    child: SingleChildScrollView(
-                                      child: DataTable(
-                                        columnSpacing: 5,
-                                        dataRowMinHeight: 75,
-                                        dataRowMaxHeight: 75,
-                                        dataTextStyle: context.theme.textTheme.bodyLarge,
-                                        headingTextStyle: context.theme.textTheme.bodyLarge!.copyWith(fontStyle: FontStyle.italic),
-                                        columns: const <DataColumn>[
-                                          DataColumn(
-                                            label: Text(
-                                              'Key Combination',
-                                            ),
+                    const SettingsDivider(),
+                    SettingsTile(
+                      title: "Keyboard Shortcuts",
+                      onTap: () {
+                        showDialog(
+                            context: context,
+                            builder: (BuildContext context) {
+                              return AlertDialog(
+                                title: Text('Keyboard Shortcuts', style: context.theme.textTheme.titleLarge),
+                                scrollable: true,
+                                backgroundColor: context.theme.colorScheme.properSurface,
+                                content: Container(
+                                  height: MediaQuery.of(context).size.height / 2,
+                                  child: SingleChildScrollView(
+                                    child: DataTable(
+                                      columnSpacing: 5,
+                                      dataRowMinHeight: 75,
+                                      dataRowMaxHeight: 75,
+                                      dataTextStyle: context.theme.textTheme.bodyLarge,
+                                      headingTextStyle: context.theme.textTheme.bodyLarge!.copyWith(fontStyle: FontStyle.italic),
+                                      columns: const <DataColumn>[
+                                        DataColumn(
+                                          label: Text(
+                                            'Key Combination',
                                           ),
-                                          DataColumn(
-                                            label: Text(
-                                              'Action',
-                                            ),
+                                        ),
+                                        DataColumn(
+                                          label: Text(
+                                            'Action',
                                           ),
-                                        ],
-                                        rows: const <DataRow>[
-                                          DataRow(
-                                            cells: <DataCell>[
-                                              DataCell(Text('CTRL + COMMA')),
-                                              DataCell(Text('Open settings')),
-                                            ],
-                                          ),
-                                          DataRow(
-                                            cells: <DataCell>[
-                                              DataCell(Text('CTRL + N')),
-                                              DataCell(Text('Start new chat (Desktop only)')),
-                                            ],
-                                          ),
-                                          DataRow(
-                                            cells: <DataCell>[
-                                              DataCell(Text('ALT + N')),
-                                              DataCell(Text('Start new chat')),
-                                            ],
-                                          ),
-                                          DataRow(
-                                            cells: <DataCell>[
-                                              DataCell(Text('CTRL + F')),
-                                              DataCell(Text('Open search page')),
-                                            ],
-                                          ),
-                                          DataRow(
-                                            cells: <DataCell>[
-                                              DataCell(Text('ALT + R')),
-                                              DataCell(
-                                                  Text('Reply to most recent message in the currently selected chat')),
-                                            ],
-                                          ),
-                                          DataRow(
-                                            cells: <DataCell>[
-                                              DataCell(Text('CTRL + R')),
-                                              DataCell(Text(
-                                                  'Reply to most recent message in the currently selected chat (Desktop only)')),
-                                            ],
-                                          ),
-                                          DataRow(
-                                            cells: <DataCell>[
-                                              DataCell(Text('ALT + G')),
-                                              DataCell(Text('Sync from server')),
-                                            ],
-                                          ),
-                                          DataRow(
-                                            cells: <DataCell>[
-                                              DataCell(Text('CTRL + SHIFT + R')),
-                                              DataCell(Text('Sync from server (Desktop only)')),
-                                            ],
-                                          ),
-                                          DataRow(
-                                            cells: <DataCell>[
-                                              DataCell(Text('CTRL + G')),
-                                              DataCell(Text('Sync from server (Desktop only)')),
-                                            ],
-                                          ),
-                                          DataRow(
-                                            cells: <DataCell>[
-                                              DataCell(Text('CTRL + SHIFT + 1-6')),
-                                              DataCell(Text(
-                                                  'Apply reaction to most recent message in the currently selected chat')),
-                                            ],
-                                          ),
-                                          DataRow(
-                                            cells: <DataCell>[
-                                              DataCell(Text('CTRL + ARROW DOWN')),
-                                              DataCell(Text('Switch to the chat below the currently selected one')),
-                                            ],
-                                          ),
-                                          DataRow(
-                                            cells: <DataCell>[
-                                              DataCell(Text('CTRL + TAB')),
-                                              DataCell(Text(
-                                                  'Switch to the chat below the currently selected one (Desktop only)')),
-                                            ],
-                                          ),
-                                          DataRow(
-                                            cells: <DataCell>[
-                                              DataCell(Text('CTRL + ARROW UP')),
-                                              DataCell(Text('Switch to the chat above the currently selected one')),
-                                            ],
-                                          ),
-                                          DataRow(
-                                            cells: <DataCell>[
-                                              DataCell(Text('CTRL + SHIFT + TAB')),
-                                              DataCell(Text(
-                                                  'Switch to the chat above the currently selected one (Desktop only)')),
-                                            ],
-                                          ),
-                                          DataRow(
-                                            cells: <DataCell>[
-                                              DataCell(Text('CTRL + I')),
-                                              DataCell(Text('Open chat details page')),
-                                            ],
-                                          ),
-                                          DataRow(
-                                            cells: <DataCell>[
-                                              DataCell(Text('ESC')),
-                                              DataCell(Text('Close pages')),
-                                            ],
-                                          ),
-                                        ],
-                                      ),
+                                        ),
+                                      ],
+                                      rows: const <DataRow>[
+                                        DataRow(
+                                          cells: <DataCell>[
+                                            DataCell(Text('CTRL + COMMA')),
+                                            DataCell(Text('Open settings')),
+                                          ],
+                                        ),
+                                        DataRow(
+                                          cells: <DataCell>[
+                                            DataCell(Text('CTRL + N')),
+                                            DataCell(Text('Start new chat (Desktop only)')),
+                                          ],
+                                        ),
+                                        DataRow(
+                                          cells: <DataCell>[
+                                            DataCell(Text('ALT + N')),
+                                            DataCell(Text('Start new chat')),
+                                          ],
+                                        ),
+                                        DataRow(
+                                          cells: <DataCell>[
+                                            DataCell(Text('CTRL + F')),
+                                            DataCell(Text('Open search page')),
+                                          ],
+                                        ),
+                                        DataRow(
+                                          cells: <DataCell>[
+                                            DataCell(Text('ALT + R')),
+                                            DataCell(
+                                                Text('Reply to most recent message in the currently selected chat')),
+                                          ],
+                                        ),
+                                        DataRow(
+                                          cells: <DataCell>[
+                                            DataCell(Text('CTRL + R')),
+                                            DataCell(Text(
+                                                'Reply to most recent message in the currently selected chat (Desktop only)')),
+                                          ],
+                                        ),
+                                        DataRow(
+                                          cells: <DataCell>[
+                                            DataCell(Text('ALT + G')),
+                                            DataCell(Text('Sync from server')),
+                                          ],
+                                        ),
+                                        DataRow(
+                                          cells: <DataCell>[
+                                            DataCell(Text('CTRL + SHIFT + R')),
+                                            DataCell(Text('Sync from server (Desktop only)')),
+                                          ],
+                                        ),
+                                        DataRow(
+                                          cells: <DataCell>[
+                                            DataCell(Text('CTRL + G')),
+                                            DataCell(Text('Sync from server (Desktop only)')),
+                                          ],
+                                        ),
+                                        DataRow(
+                                          cells: <DataCell>[
+                                            DataCell(Text('CTRL + SHIFT + 1-6')),
+                                            DataCell(Text(
+                                                'Apply reaction to most recent message in the currently selected chat')),
+                                          ],
+                                        ),
+                                        DataRow(
+                                          cells: <DataCell>[
+                                            DataCell(Text('CTRL + ARROW DOWN')),
+                                            DataCell(Text('Switch to the chat below the currently selected one')),
+                                          ],
+                                        ),
+                                        DataRow(
+                                          cells: <DataCell>[
+                                            DataCell(Text('CTRL + TAB')),
+                                            DataCell(Text(
+                                                'Switch to the chat below the currently selected one (Desktop only)')),
+                                          ],
+                                        ),
+                                        DataRow(
+                                          cells: <DataCell>[
+                                            DataCell(Text('CTRL + ARROW UP')),
+                                            DataCell(Text('Switch to the chat above the currently selected one')),
+                                          ],
+                                        ),
+                                        DataRow(
+                                          cells: <DataCell>[
+                                            DataCell(Text('CTRL + SHIFT + TAB')),
+                                            DataCell(Text(
+                                                'Switch to the chat above the currently selected one (Desktop only)')),
+                                          ],
+                                        ),
+                                        DataRow(
+                                          cells: <DataCell>[
+                                            DataCell(Text('CTRL + I')),
+                                            DataCell(Text('Open chat details page')),
+                                          ],
+                                        ),
+                                        DataRow(
+                                          cells: <DataCell>[
+                                            DataCell(Text('ESC')),
+                                            DataCell(Text('Close pages')),
+                                          ],
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () async {
-                                        Navigator.of(context).pop();
-                                      },
-                                      child: const Text('Close'),
-                                    )
-                                  ],
-                                );
-                              });
-                        },
-                        leading: const SettingsLeadingIcon(
-                          iosIcon: CupertinoIcons.keyboard,
-                          materialIcon: Icons.keyboard,
-                        ),
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () async {
+                                      Navigator.of(context).pop();
+                                    },
+                                    child: const Text('Close'),
+                                  )
+                                ],
+                              );
+                            });
+                      },
+                      leading: const SettingsLeadingIcon(
+                        iosIcon: CupertinoIcons.keyboard,
+                        materialIcon: Icons.keyboard,
                       ),
+                    ),
                     const SettingsDivider(),
                     SettingsTile(
                       title: "About",
@@ -426,22 +422,15 @@ class _AboutPanelState extends OptimizedState<AboutPanel> {
                                                       "BlueBubbles",
                                                       style: context.theme.textTheme.titleLarge,
                                                     ),
-                                                    if (!kIsDesktop)
-                                                      Text(
-                                                          "Version Number: ${snapshot.hasData ? snapshot.data!.version : "N/A"}",
-                                                          style: context.theme.textTheme.bodyLarge),
-                                                    if (!kIsDesktop)
-                                                      Text(
-                                                          "Version Code: ${snapshot.hasData
-                                                                  ? snapshot.data!.buildNumber.toString().lastChars(
-                                                                      min(4, snapshot.data!.buildNumber.length))
-                                                                  : "N/A"}",
-                                                          style: context.theme.textTheme.bodyLarge),
-                                                    if (kIsDesktop)
-                                                      Text(
-                                                        "${fs.packageInfo.version}_${Platform.operatingSystem.capitalizeFirst!}${isSnap ? "_Snap" : isFlatpak ? "_Flatpak" : isMsix ? "_Msix": ""}",
-                                                        style: context.theme.textTheme.bodyLarge,
-                                                      ),
+                                                    Text(
+                                                        "Version Number: ${snapshot.hasData ? snapshot.data!.version : "N/A"}",
+                                                        style: context.theme.textTheme.bodyLarge),
+                                                    Text(
+                                                        "Version Code: ${snapshot.hasData
+                                                                ? snapshot.data!.buildNumber.toString().lastChars(
+                                                                    min(4, snapshot.data!.buildNumber.length))
+                                                                : "N/A"}",
+                                                        style: context.theme.textTheme.bodyLarge),
                                                   ],
                                                 ),
                                               ),

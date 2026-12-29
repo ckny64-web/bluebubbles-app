@@ -10,7 +10,6 @@ import 'package:bluebubbles/app/layouts/conversation_view/widgets/message/send_a
 import 'package:bluebubbles/app/layouts/conversation_view/widgets/text_field/picked_attachments_holder.dart';
 import 'package:bluebubbles/app/layouts/conversation_view/widgets/text_field/reply_holder.dart';
 import 'package:bluebubbles/app/layouts/conversation_view/widgets/text_field/text_field_suffix.dart';
-import 'package:bluebubbles/app/layouts/conversation_view/widgets/text_field/voice_message_recorder.dart';
 import 'package:bluebubbles/app/wrappers/stateful_boilerplate.dart';
 import 'package:bluebubbles/helpers/helpers.dart';
 import 'package:bluebubbles/database/models.dart';
@@ -18,7 +17,6 @@ import 'package:bluebubbles/services/services.dart';
 import 'package:bluebubbles/utils/emoji.dart';
 import 'package:bluebubbles/utils/logger/logger.dart';
 import 'package:bluebubbles/utils/share.dart';
-import 'package:chunked_stream/chunked_stream.dart';
 import 'package:collection/collection.dart';
 import 'package:emoji_picker_flutter/emoji_picker_flutter.dart' hide Emoji;
 import 'package:file_picker/file_picker.dart' as pf;
@@ -27,9 +25,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:get/get.dart';
-import 'package:tenor_flutter/tenor_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pasteboard/pasteboard.dart';
 import 'package:path/path.dart' hide context;
@@ -54,7 +50,7 @@ class ConversationTextField extends CustomStateful<ConversationViewController> {
 }
 
 class ConversationTextFieldState extends CustomState<ConversationTextField, void, ConversationViewController> with TickerProviderStateMixin {
-  final recorderController = kIsWeb ? null : RecorderController();
+  final recorderController = null;
 
   // typing indicators
   String oldText = "\n";
@@ -102,21 +98,19 @@ class ConversationTextFieldState extends CustomState<ConversationTextField, void
     controller.textController.addListener(() => textListener(false));
     controller.subjectTextController.addListener(() => textListener(true));
 
-    if (kIsDesktop || kIsWeb) {
-      proxyController.addListener(() {
-        if (proxyController.text.isEmpty) return;
-        String emoji = proxyController.text;
-        proxyController.clear();
-        TextEditingController realController = controller.editing.lastOrNull?.item3 ?? controller.lastFocusedTextController;
-        String text = realController.text;
-        TextSelection selection = realController.selection;
+    proxyController.addListener(() {
+      if (proxyController.text.isEmpty) return;
+      String emoji = proxyController.text;
+      proxyController.clear();
+      TextEditingController realController = controller.editing.lastOrNull?.item3 ?? controller.lastFocusedTextController;
+      String text = realController.text;
+      TextSelection selection = realController.selection;
 
-        realController.text = text.substring(0, selection.start) + emoji + text.substring(selection.end);
-        realController.selection = TextSelection.collapsed(offset: selection.start + emoji.length);
+      realController.text = text.substring(0, selection.start) + emoji + text.substring(selection.end);
+      realController.selection = TextSelection.collapsed(offset: selection.start + emoji.length);
 
-        (controller.editing.lastOrNull?.item3.focusNode ?? controller.lastFocusedNode).requestFocus();
-      });
-    }
+      (controller.editing.lastOrNull?.item3.focusNode ?? controller.lastFocusedNode).requestFocus();
+    });
   }
 
   void getDrafts() async {
@@ -492,23 +486,6 @@ class ConversationTextFieldState extends CustomState<ConversationTextField, void
           mainAxisSize: MainAxisSize.min,
           children: [
             Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              if (!kIsWeb && iOS && Platform.isAndroid)
-                GestureDetector(
-                  onLongPress: () {
-                    openFullCamera(type: 'video');
-                  },
-                  child: IconButton(
-                      padding: const EdgeInsets.only(left: 10),
-                      icon: Icon(
-                        CupertinoIcons.camera_fill,
-                        color: context.theme.colorScheme.outline,
-                        size: 28,
-                      ),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () {
-                        openFullCamera();
-                      }),
-                ),
               IconButton(
                 icon: Icon(
                   iOS
@@ -519,179 +496,53 @@ class ConversationTextFieldState extends CustomState<ConversationTextField, void
                   color: context.theme.colorScheme.outline,
                   size: 28,
                 ),
-                visualDensity: Platform.isAndroid ? VisualDensity.compact : null,
+                visualDensity: null,
                 onPressed: () async {
-                  if (kIsDesktop) {
-                    final res = await FilePicker.platform.pickFiles(withReadStream: true, allowMultiple: true);
-                    if (res == null || res.files.isEmpty || res.files.first.readStream == null) return;
+                  showDialog(
+                      context: context,
+                      builder: (context) => AlertDialog(
+                            title: Text("What would you like to do?", style: context.theme.textTheme.titleLarge),
+                            content: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: <Widget>[
+                              ListTile(
+                                title: Text("Upload file", style: Theme.of(context).textTheme.bodyLarge),
+                                onTap: () async {
+                                  final res = await FilePicker.platform.pickFiles(withData: true, allowMultiple: true);
+                                  if (res == null || res.files.isEmpty || res.files.first.bytes == null) return;
 
-                    for (pf.PlatformFile e in res.files) {
-                      if (e.size / 1024000 > 1000) {
-                        showSnackbar("Error", "This file is over 1 GB! Please compress it before sending.");
-                        continue;
-                      }
-                      controller.pickedAttachments.add(PlatformFile(
-                        path: e.path,
-                        name: e.name,
-                        size: e.size,
-                        bytes: await readByteStream(e.readStream!),
-                      ));
-                    }
-                  } else if (kIsWeb) {
-                    showDialog(
-                        context: context,
-                        builder: (context) => AlertDialog(
-                              title: Text("What would you like to do?", style: context.theme.textTheme.titleLarge),
-                              content: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: <Widget>[
-                                ListTile(
-                                  title: Text("Upload file", style: Theme.of(context).textTheme.bodyLarge),
-                                  onTap: () async {
-                                    final res = await FilePicker.platform.pickFiles(withData: true, allowMultiple: true);
-                                    if (res == null || res.files.isEmpty || res.files.first.bytes == null) return;
-
-                                    for (pf.PlatformFile e in res.files) {
-                                      if (e.size / 1024000 > 1000) {
-                                        showSnackbar("Error", "This file is over 1 GB! Please compress it before sending.");
-                                        continue;
-                                      }
-                                      controller.pickedAttachments.add(PlatformFile(
-                                        path: null,
-                                        name: e.name,
-                                        size: e.size,
-                                        bytes: e.bytes!,
-                                      ));
+                                  for (pf.PlatformFile e in res.files) {
+                                    if (e.size / 1024000 > 1000) {
+                                      showSnackbar("Error", "This file is over 1 GB! Please compress it before sending.");
+                                      continue;
                                     }
-                                    Get.back();
-                                  },
-                                ),
-                                ListTile(
-                                  title: Text("Send location", style: Theme.of(context).textTheme.bodyLarge),
-                                  onTap: () async {
-                                    Share.location(chat);
-                                    Get.back();
-                                  },
-                                ),
-                              ]),
-                              backgroundColor: context.theme.colorScheme.properSurface,
-                            ));
-                  } else {
-                    if (!showAttachmentPicker) {
-                      controller.focusNode.unfocus();
-                      controller.subjectFocusNode.unfocus();
-                    }
-                    setState(() {
-                      controller.showAttachmentPicker = !showAttachmentPicker;
-                    });
-                  }
+                                    controller.pickedAttachments.add(PlatformFile(
+                                      path: null,
+                                      name: e.name,
+                                      size: e.size,
+                                      bytes: e.bytes!,
+                                    ));
+                                  }
+                                  Get.back();
+                                },
+                              ),
+                              ListTile(
+                                title: Text("Send location", style: Theme.of(context).textTheme.bodyLarge),
+                                onTap: () async {
+                                  Share.location(chat);
+                                  Get.back();
+                                },
+                              ),
+                            ]),
+                            backgroundColor: context.theme.colorScheme.properSurface,
+                          ));
                 },
               ),
-              if (!kIsWeb && !Platform.isAndroid)
-                IconButton(
-                    icon: Icon(Icons.gif, color: context.theme.colorScheme.outline, size: 28),
-                    onPressed: () async {
-                      if (kIsDesktop || kIsWeb) {
-                        controller.showingOverlays = true;
-                      }
-                      Tenor tenor = Tenor(apiKey: kIsWeb ? TENOR_API_KEY : dotenv.get('TENOR_API_KEY'));
-                      TextEditingController tenorController = TextEditingController();
-                      FocusNode focus = FocusNode();
-                      Future<TenorResult?> resultFuture = tenor.showAsBottomSheet(
-                        maxExtent: 0.8,
-                        minExtent: 0.5,
-                        debounce: const Duration(seconds: 1),
-                        context: context,
-                        searchFieldController: tenorController,
-                        // Copied and slightly modified from source, just so I can autofocus
-                        searchFieldWidget: Padding(
-                          padding: const EdgeInsets.all(8),
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              TextField(
-                                focusNode: focus,
-                                controller: tenorController,
-                                decoration: InputDecoration(
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(8),
-                                    borderSide: const BorderSide(
-                                      width: 0,
-                                      style: BorderStyle.none,
-                                    ),
-                                  ),
-                                  contentPadding: const EdgeInsets.fromLTRB(28, 5, 32, 7),
-                                  filled: true,
-                                  hintStyle: const TenorSearchFieldStyle().hintStyle,
-                                  hintText: "Search Tenor",
-                                  isCollapsed: true,
-                                  isDense: true,
-                                ),
-                                style: context.theme.textTheme.bodyMedium!,
-                              ),
-                              const Positioned(
-                                left: 4,
-                                child: Icon(
-                                  Icons.search,
-                                  color: Color(0xFF8A8A86),
-                                  size: 22,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        style: TenorStyle(
-                          color: context.theme.colorScheme.properSurface,
-                          attributionStyle: TenorAttributionStyle(brightnes: context.theme.brightness),
-                          tabBarStyle: TenorTabBarStyle(
-                            decoration: BoxDecoration(
-                              color: context.theme.colorScheme.properSurface,
-                              borderRadius: BorderRadius.circular(8)
-                            ),
-                            indicator: BoxDecoration(
-                              color: context.theme.colorScheme.primary,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            labelColor: context.theme.colorScheme.onSurface,
-                            unselectedLabelColor: context.theme.colorScheme.onSurface.withValues(alpha: 0.5),
-                          ),
-                        ),
-                      );
-                      focus.requestFocus();
-                      TenorResult? result = await resultFuture;
-                      if (kIsDesktop || kIsWeb) {
-                        controller.showingOverlays = false;
-                      }
-                      final selectedGif = result?.media.tinyGif ?? result?.media.tinyGifTransparent;
-                      if (result != null && selectedGif != null) {
-                        final response = await http.downloadFromUrl(selectedGif.url);
-                        if (response.statusCode == 200) {
-                          try {
-                            final Uint8List data = response.data;
-                            controller.pickedAttachments.add(PlatformFile(
-                              path: null,
-                              name: "${result.id}.gif",
-                              size: data.length,
-                              bytes: data,
-                            ));
-                            return;
-                          } catch (_) {}
-                        }
-                      }
-                    }),
-              if (kIsDesktop || kIsWeb)
-                IconButton(
-                  icon: Icon(iOS ? CupertinoIcons.smiley_fill : Icons.emoji_emotions, color: context.theme.colorScheme.outline, size: 28),
-                  onPressed: () {
-                    showEmojiPicker.value = !showEmojiPicker.value;
-                    (controller.editing.lastOrNull?.item3.focusNode ?? controller.lastFocusedNode).requestFocus();
-                  },
-                ),
-              if (kIsDesktop && !Platform.isLinux)
-                IconButton(
-                  icon: Icon(iOS ? CupertinoIcons.location_solid : Icons.location_on_outlined, color: context.theme.colorScheme.outline, size: 28),
-                  onPressed: () async {
-                    await Share.location(chat);
-                  },
-                ),
+              IconButton(
+                icon: Icon(iOS ? CupertinoIcons.smiley_fill : Icons.emoji_emotions, color: context.theme.colorScheme.outline, size: 28),
+                onPressed: () {
+                  showEmojiPicker.value = !showEmojiPicker.value;
+                  (controller.editing.lastOrNull?.item3.focusNode ?? controller.lastFocusedNode).requestFocus();
+                },
+              ),
               Expanded(
                 child: Stack(
                   alignment: Alignment.centerLeft,
@@ -705,54 +556,6 @@ class ConversationTextFieldState extends CustomState<ConversationTextField, void
                       recorderController: recorderController,
                       sendMessage: sendMessage,
                     ),
-                    if (!kIsWeb)
-                      Positioned(
-                          top: 0,
-                          bottom: 0,
-                          child: Obx(() => AnimatedSize(
-                                duration: const Duration(milliseconds: 500),
-                                curve: controller.showRecording.value ? Curves.easeOutBack : Curves.easeOut,
-                                child: !controller.showRecording.value
-                                    ? const SizedBox.shrink()
-                                    : Builder(builder: (context) {
-                                        final box = controller.textFieldKey.currentContext?.findRenderObject() as RenderBox?;
-                                        final textFieldSize = box?.size ?? const Size(250, 35);
-                                        Duration start = DateTime.now().duration();
-                                        return kIsDesktop
-                                            ? StreamBuilder(
-                                                stream: Stream.periodic(const Duration(milliseconds: 100)),
-                                                builder: (context, snapshot) {
-                                                  Duration elapsed = DateTime.now().duration() - start;
-                                                  return Container(
-                                                    padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 15),
-                                                    width: textFieldSize.width - (samsung ? 0 : 80),
-                                                    height: textFieldSize.height - 15,
-                                                    child: Center(
-                                                      child: AnimatedOpacity(
-                                                        duration: const Duration(seconds: 1),
-                                                        opacity: (elapsed.inMilliseconds ~/ 1200 % 2 + 0.5).clamp(0, 1),
-                                                        child:
-                                                            Text("Recording... (${prettyDuration(elapsed)})", style: context.textTheme.titleMedium),
-                                                      ),
-                                                    ),
-                                                    decoration: BoxDecoration(
-                                                      border: Border.fromBorderSide(BorderSide(
-                                                        color: context.theme.colorScheme.outline,
-                                                        width: 1,
-                                                      )),
-                                                      borderRadius: BorderRadius.circular(20),
-                                                      color: context.theme.colorScheme.properSurface,
-                                                    ),
-                                                  );
-                                                })
-                                            : VoiceMessageRecorder(
-                                              recorderController: recorderController,
-                                              textFieldSize: textFieldSize,
-                                              iOS: iOS,
-                                              samsung: samsung,
-                                        );
-                                      }),
-                              ))),
                     SendAnimation(parentController: controller),
                   ],
                 ),
@@ -1017,7 +820,7 @@ class TextFieldComponentState extends State<TextFieldComponent> {
                     cursorColor: context.theme.colorScheme.primary,
                     cursorHeight: context.theme.extension<BubbleText>()!.bubbleText.fontSize! * 1.25,
                     decoration: InputDecoration(
-                      contentPadding: EdgeInsets.all(iOS && !kIsDesktop && !kIsWeb ? 10 : 12.5),
+                      contentPadding: EdgeInsets.all(12.5),
                       isDense: true,
                       isCollapsed: true,
                       hintText: "Subject",
@@ -1056,13 +859,13 @@ class TextFieldComponentState extends State<TextFieldComponent> {
                   keyboardType: TextInputType.multiline,
                   maxLines: 14,
                   minLines: 1,
-                  autofocus: (kIsWeb || kIsDesktop) && !isChatCreator,
+                  autofocus: !isChatCreator,
                   enableIMEPersonalizedLearning: !ss.settings.incognitoKeyboard.value,
-                  textInputAction: ss.settings.sendWithReturn.value && !kIsWeb && !kIsDesktop ? TextInputAction.send : TextInputAction.newline,
+                  textInputAction: TextInputAction.newline,
                   cursorColor: context.theme.colorScheme.primary,
                   cursorHeight: context.theme.extension<BubbleText>()!.bubbleText.fontSize! * 1.25,
                   decoration: InputDecoration(
-                    contentPadding: EdgeInsets.all(iOS && !kIsDesktop && !kIsWeb ? 10 : 12.5),
+                    contentPadding: EdgeInsets.all(12.5),
                     isDense: true,
                     isCollapsed: true,
                     hintText: isChatCreator
@@ -1144,13 +947,9 @@ class TextFieldComponentState extends State<TextFieldComponent> {
                               int? mentionIndex = int.tryParse(mentionText.substring(1, mentionText.length - 1));
                               if (mentionIndex == null) return; // Shouldn't happen
                               final mention = controller?.mentionables[mentionIndex];
-                              if (kIsDesktop || kIsWeb) {
-                                controller?.showingOverlays = true;
-                              }
+                              controller?.showingOverlays = true;
                               final changed = await showCustomMentionDialog(context, mention);
-                              if (kIsDesktop || kIsWeb) {
-                                controller?.showingOverlays = false;
-                              }
+                              controller?.showingOverlays = false;
                               if (!isNullOrEmpty(changed) && mention != null) {
                                 mention.customDisplayName = changed!;
                               }
@@ -1208,72 +1007,31 @@ class TextFieldComponentState extends State<TextFieldComponent> {
   KeyEventResult handleKey(FocusNode _, KeyEvent ev, BuildContext context, bool isChatCreator) {
     if (ev is! KeyDownEvent) return KeyEventResult.ignored;
 
-    if ((kIsWeb || Platform.isWindows || Platform.isLinux) &&
-        (ev.physicalKey == PhysicalKeyboardKey.keyV || ev.logicalKey == LogicalKeyboardKey.keyV) &&
+    if ((ev.physicalKey == PhysicalKeyboardKey.keyV || ev.logicalKey == LogicalKeyboardKey.keyV) &&
         HardwareKeyboard.instance.isControlPressed) {
-      if (kIsDesktop) {
-        Pasteboard.files().then((files) {
-          if (files.isEmpty) {
-            Pasteboard.image.then((image) async {
-              if (image != null) {
-                controller!.pickedAttachments.add(PlatformFile(
-                  name: "image-${controller!.pickedAttachments.length + 1}.png",
-                  bytes: image,
-                  size: image.length,
-                ));
-              } else {
-                String? clipboardText = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
-                if (clipboardText == null) return;
+      // This is just web
+      Pasteboard.image.then((image) async {
+        if (image != null) {
+          controller!.pickedAttachments.add(PlatformFile(
+            name: "image-${controller!.pickedAttachments.length + 1}.png",
+            bytes: image,
+            size: image.length,
+          ));
+        } else {
+          String? clipboardText = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+          if (clipboardText == null) return;
 
-                TextSelection selection = controller!.lastFocusedTextController.selection;
-                String oldText = controller!.lastFocusedTextController.text;
-                String newText = oldText.replaceRange(selection.start, selection.end, clipboardText);
-                controller!.lastFocusedTextController.value = TextEditingValue(
-                  text: newText,
-                  selection: TextSelection.fromPosition(
-                    TextPosition(offset: selection.start + clipboardText.length),
-                  ),
-                );
-              }
-            });
-          } else {
-            for (final String path in files) {
-              final String name = basename(path);
-              final File file = File(path);
-              controller!.pickedAttachments.add(PlatformFile(
-                name: name,
-                path: path,
-                bytes: file.readAsBytesSync(),
-                size: file.lengthSync(),
-              ));
-            }
-          }
-        });
-      } else {
-        // This is just web
-        Pasteboard.image.then((image) async {
-          if (image != null) {
-            controller!.pickedAttachments.add(PlatformFile(
-              name: "image-${controller!.pickedAttachments.length + 1}.png",
-              bytes: image,
-              size: image.length,
-            ));
-          } else {
-            String? clipboardText = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
-            if (clipboardText == null) return;
-
-            TextSelection selection = controller!.lastFocusedTextController.selection;
-            String oldText = controller!.lastFocusedTextController.text;
-            String newText = oldText.replaceRange(selection.start, selection.end, clipboardText);
-            controller!.lastFocusedTextController.value = TextEditingValue(
-              text: newText,
-              selection: TextSelection.fromPosition(
-                TextPosition(offset: selection.start + clipboardText.length),
-              ),
-            );
-          }
-        });
-      }
+          TextSelection selection = controller!.lastFocusedTextController.selection;
+          String oldText = controller!.lastFocusedTextController.text;
+          String newText = oldText.replaceRange(selection.start, selection.end, clipboardText);
+          controller!.lastFocusedTextController.value = TextEditingValue(
+            text: newText,
+            selection: TextSelection.fromPosition(
+              TextPosition(offset: selection.start + clipboardText.length),
+            ),
+          );
+        }
+      });
       return KeyEventResult.handled;
     }
 
@@ -1327,7 +1085,7 @@ class TextFieldComponentState extends State<TextFieldComponent> {
           final parts = mwc(message).parts;
           final part = parts.filter((p) => p.text?.isNotEmpty ?? false).lastOrNull;
           if (part != null) {
-            final FocusNode? node = kIsDesktop || kIsWeb ? FocusNode() : null;
+            final FocusNode? node = FocusNode();
             controller!.editing.add(Tuple3(message, part, SpellCheckTextEditingController(text: part.text!, focusNode: node)));
             node?.requestFocus();
             return KeyEventResult.handled;
@@ -1435,25 +1193,12 @@ class TextFieldComponentState extends State<TextFieldComponent> {
       }
     }
 
-    if ((kIsDesktop || kIsWeb) && ev.logicalKey == LogicalKeyboardKey.enter && !HardwareKeyboard.instance.isShiftPressed) {
+    if (ev.logicalKey == LogicalKeyboardKey.enter && !HardwareKeyboard.instance.isShiftPressed) {
       sendMessage();
       controller!.focusNode.requestFocus();
       return KeyEventResult.handled;
     }
 
-    if (kIsDesktop || kIsWeb) return KeyEventResult.ignored;
-    if (ev.physicalKey == PhysicalKeyboardKey.enter && ss.settings.sendWithReturn.value) {
-      if (!isNullOrEmpty(textController.text) || !isNullOrEmpty(controller!.subjectTextController.text)) {
-        sendMessage();
-        controller!.focusNode.previousFocus(); // I genuinely don't know why this works
-        return KeyEventResult.handled;
-      } else {
-        controller!.subjectTextController.text = "";
-        textController.text = ""; // Stop pressing physical enter with enterIsSend from creating newlines
-        controller!.focusNode.previousFocus(); // I genuinely don't know why this works
-        return KeyEventResult.handled;
-      }
-    }
     return KeyEventResult.ignored;
   }
 }

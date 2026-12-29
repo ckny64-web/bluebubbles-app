@@ -5,13 +5,8 @@ import 'package:bluebubbles/app/layouts/settings/widgets/settings_widgets.dart';
 import 'package:bluebubbles/app/wrappers/stateful_boilerplate.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:local_auth/local_auth.dart';
-import 'package:secure_application/secure_application.dart';
-import 'package:universal_io/io.dart';
 
 class MiscPanel extends StatefulWidget {
   @override
@@ -23,7 +18,7 @@ class _MiscPanelState extends OptimizedState<MiscPanel> {
   Widget build(BuildContext context) {
     return SettingsScaffold(
       title: "Advanced",
-      initialHeader: (!kIsWeb && !kIsDesktop) || ss.canAuthenticate ? "Security" : "Speed & Responsiveness",
+      initialHeader: "Speed & Responsiveness",
       iosSubtitle: iosSubtitle,
       materialSubtitle: materialSubtitle,
       tileColor: tileColor,
@@ -32,136 +27,6 @@ class _MiscPanelState extends OptimizedState<MiscPanel> {
         SliverList(
           delegate: SliverChildListDelegate(
             <Widget>[
-              if (!kIsWeb && !(kIsDesktop && !Platform.isWindows))
-                SettingsSection(
-                  backgroundColor: tileColor,
-                  children: [
-                    if (ss.canAuthenticate)
-                      Obx(() => SettingsSwitch(
-                            onChanged: (bool val) async {
-                              var localAuth = LocalAuthentication();
-                              bool didAuthenticate = await localAuth.authenticate(
-                                  localizedReason: 'Please authenticate to ${val == true ? "enable" : "disable"} security',
-                                  options: const AuthenticationOptions(stickyAuth: true),
-                              );
-                              if (didAuthenticate) {
-                                ss.settings.shouldSecure.value = val;
-                                if (val == false) {
-                                  SecureApplicationProvider.of(context, listen: false)!.open();
-                                } else if (ss.settings.securityLevel.value == SecurityLevel.locked_and_secured) {
-                                  SecureApplicationProvider.of(context, listen: false)!.secure();
-                                }
-                                saveSettings();
-                              }
-                            },
-                            initialVal: ss.settings.shouldSecure.value,
-                            title: "Secure App",
-                            subtitle: "Secure app with ${kIsDesktop ? "Windows Security" : "a fingerprint or pin"}",
-                            backgroundColor: tileColor,
-                            leading: SettingsLeadingIcon(
-                                iosIcon: CupertinoIcons.lock_fill,
-                                materialIcon: Icons.lock,
-                                containerColor: (ss.settings.shouldSecure.value) ? Colors.green : Colors.redAccent),
-                          )),
-                    if (ss.canAuthenticate)
-                      Obx(() {
-                        if (ss.settings.shouldSecure.value) {
-                          return Container(
-                              color: tileColor,
-                              child: Padding(
-                                padding: const EdgeInsets.only(bottom: 8.0, left: 15, top: 8.0, right: 15),
-                                child: RichText(
-                                  text: TextSpan(
-                                    children: [
-                                      const TextSpan(children: [
-                                        TextSpan(text: "Security Info", style: TextStyle(fontWeight: FontWeight.bold)),
-                                        TextSpan(text: "\n\n"),
-                                        TextSpan(
-                                            text:
-                                                "BlueBubbles will use the fingerprints and pin/password set on your device as authentication. Please note that BlueBubbles does not have access to your authentication information - all biometric checks are handled securely by your operating system. The app is only notified when the unlock is successful."),
-                                      ]),
-                                      if (!kIsDesktop)
-                                        const TextSpan(children: [
-                                          TextSpan(text: "\n\n"),
-                                          TextSpan(
-                                              text: "There are two different security levels you can choose from:"),
-                                          TextSpan(text: "\n\n"),
-                                          TextSpan(text: "Locked", style: TextStyle(fontWeight: FontWeight.bold)),
-                                          TextSpan(
-                                              text: " - Requires biometrics/pin only when the app is first started"),
-                                          TextSpan(text: "\n\n"),
-                                          TextSpan(
-                                              text: "Locked and secured",
-                                              style: TextStyle(fontWeight: FontWeight.bold)),
-                                          TextSpan(
-                                              text:
-                                                  " - Requires biometrics/pin any time the app is brought into the foreground, hides content in the app switcher, and disables screenshots & screen recordings"),
-                                        ]),
-                                    ],
-                                    style: context.theme.textTheme.bodySmall!
-                                        .copyWith(color: context.theme.colorScheme.properOnSurface),
-                                  ),
-                                ),
-                              ));
-                        } else {
-                          return const SizedBox.shrink();
-                        }
-                      }),
-                    if (ss.canAuthenticate && !kIsDesktop)
-                      Obx(() {
-                        if (ss.settings.shouldSecure.value) {
-                          return SettingsOptions<SecurityLevel>(
-                            initial: ss.settings.securityLevel.value,
-                            onChanged: (val) async {
-                              var localAuth = LocalAuthentication();
-                              bool didAuthenticate = await localAuth.authenticate(
-                                  localizedReason: 'Please authenticate to change your security level',
-                                  options: const AuthenticationOptions(stickyAuth: true),
-                              );
-                              if (didAuthenticate) {
-                                if (val != null) {
-                                  ss.settings.securityLevel.value = val;
-                                  if (val == SecurityLevel.locked_and_secured) {
-                                    SecureApplicationProvider.of(context, listen: false)!.secure();
-                                  } else {
-                                    SecureApplicationProvider.of(context, listen: false)!.open();
-                                  }
-                                }
-                                saveSettings();
-                              }
-                            },
-                            options: SecurityLevel.values,
-                            textProcessing: (val) => val.toString().split(".")[1].replaceAll("_", " ").capitalizeFirst!,
-                            title: "Security Level",
-                            secondaryColor: headerColor,
-                          );
-                        } else {
-                          return const SizedBox.shrink();
-                        }
-                      }),
-                    if (ss.canAuthenticate && !kIsDesktop) const SettingsDivider(),
-                    if (!kIsWeb && !kIsDesktop)
-                      Obx(() => SettingsSwitch(
-                            onChanged: (bool val) async {
-                              ss.settings.incognitoKeyboard.value = val;
-                              saveSettings();
-                            },
-                            initialVal: ss.settings.incognitoKeyboard.value,
-                            title: "Incognito Keyboard",
-                            subtitle:
-                                "Disables keyboard suggestions and prevents the keyboard from learning or storing any words you type in the message text field",
-                            isThreeLine: true,
-                            backgroundColor: tileColor,
-                            leading: const SettingsLeadingIcon(
-                                iosIcon: CupertinoIcons.keyboard,
-                                materialIcon: Icons.keyboard,
-                                containerColor: Colors.teal),
-                          )),
-                  ],
-                ),
-              if (!kIsWeb && !kIsDesktop || ss.canAuthenticate)
-                SettingsHeader(
-                    iosSubtitle: iosSubtitle, materialSubtitle: materialSubtitle, text: "Speed & Responsiveness"),
               SettingsSection(
                 backgroundColor: tileColor,
                 children: [
@@ -305,39 +170,37 @@ class _MiscPanelState extends OptimizedState<MiscPanel> {
                             containerColor: Colors.indigo),
                       )),
                   const SettingsDivider(),
-                  if (kIsDesktop || kIsWeb)
-                    Obx(() => SettingsSwitch(
-                          onChanged: (bool val) {
-                            ss.settings.spellcheck.value = val;
+                  Obx(() => SettingsSwitch(
+                        onChanged: (bool val) {
+                          ss.settings.spellcheck.value = val;
+                          saveSettings();
+                        },
+                        initialVal: ss.settings.spellcheck.value,
+                        title: "Enable Spellcheck",
+                        backgroundColor: tileColor,
+                        leading: const SettingsLeadingIcon(
+                            iosIcon: CupertinoIcons.textformat_abc_dottedunderline,
+                            materialIcon: Icons.spellcheck_outlined,
+                            containerColor: Colors.cyan),
+                      )),
+                  Obx(() => ss.settings.spellcheck.value
+                      ? SettingsOptions<(String, String)>(
+                          useCupertino: false,
+                          onChanged: (val) {
+                            if (val == null) return;
+                            ss.settings.spellcheckLanguage.value = val.$2;
                             saveSettings();
                           },
-                          initialVal: ss.settings.spellcheck.value,
-                          title: "Enable Spellcheck",
-                          backgroundColor: tileColor,
-                          leading: const SettingsLeadingIcon(
-                              iosIcon: CupertinoIcons.textformat_abc_dottedunderline,
-                              materialIcon: Icons.spellcheck_outlined,
-                              containerColor: Colors.cyan),
-                        )),
-                  if (kIsDesktop || kIsWeb)
-                    Obx(() => ss.settings.spellcheck.value
-                        ? SettingsOptions<(String, String)>(
-                            useCupertino: false,
-                            onChanged: (val) {
-                              if (val == null) return;
-                              ss.settings.spellcheckLanguage.value = val.$2;
-                              saveSettings();
-                            },
-                            initial: languageNameAndCodes
-                                    .firstWhereOrNull((l) => l.$2 == ss.settings.spellcheckLanguage.value) ??
-                                ("Auto", "auto"),
-                            options: [("Auto", "auto"), ...languageNameAndCodes],
-                            title: 'Spellcheck Language',
-                            textProcessing: (val) => val.$1,
-                            capitalize: false,
-                          )
-                        : const SizedBox.shrink()),
-                  if (kIsDesktop || kIsWeb) const SettingsDivider(),
+                          initial: languageNameAndCodes
+                                  .firstWhereOrNull((l) => l.$2 == ss.settings.spellcheckLanguage.value) ??
+                              ("Auto", "auto"),
+                          options: [("Auto", "auto"), ...languageNameAndCodes],
+                          title: 'Spellcheck Language',
+                          textProcessing: (val) => val.$1,
+                          capitalize: false,
+                        )
+                      : const SizedBox.shrink()),
+                  const SettingsDivider(),
                   Obx(() => SettingsSwitch(
                         onChanged: (bool val) {
                           ss.settings.sendDelay.value = val ? 3 : 0;
@@ -385,27 +248,6 @@ class _MiscPanelState extends OptimizedState<MiscPanel> {
                             containerColor: Colors.blue),
                       )),
                   const SettingsDivider(),
-                  if (Platform.isAndroid)
-                    Obx(() => SettingsSwitch(
-                          onChanged: (bool val) {
-                            ss.settings.allowUpsideDownRotation.value = val;
-                            saveSettings();
-                            SystemChrome.setPreferredOrientations([
-                              DeviceOrientation.landscapeRight,
-                              DeviceOrientation.landscapeLeft,
-                              DeviceOrientation.portraitUp,
-                              if (ss.settings.allowUpsideDownRotation.value) DeviceOrientation.portraitDown,
-                            ]);
-                          },
-                          initialVal: ss.settings.allowUpsideDownRotation.value,
-                          title: "Allow Upside-Down Rotation",
-                          backgroundColor: tileColor,
-                          leading: const SettingsLeadingIcon(
-                              iosIcon: CupertinoIcons.rotate_right,
-                              materialIcon: Icons.screen_rotation,
-                              containerColor: Colors.orange),
-                        )),
-                  if (Platform.isAndroid) const SettingsDivider(),
                   Obx(() {
                     if (iOS) {
                       return const SettingsTile(

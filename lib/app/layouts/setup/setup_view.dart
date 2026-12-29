@@ -1,20 +1,14 @@
 import 'package:bluebubbles/helpers/helpers.dart';
-import 'package:bluebubbles/app/layouts/setup/pages/setup_checks/battery_optimization.dart';
 import 'package:bluebubbles/app/layouts/setup/dialogs/failed_to_connect_dialog.dart';
 import 'package:bluebubbles/app/layouts/setup/pages/sync/sync_settings.dart';
 import 'package:bluebubbles/app/layouts/setup/pages/sync/server_credentials.dart';
-import 'package:bluebubbles/app/layouts/setup/pages/contacts/request_contacts.dart';
 import 'package:bluebubbles/app/layouts/setup/pages/setup_checks/mac_setup_check.dart';
 import 'package:bluebubbles/app/layouts/setup/pages/sync/sync_progress.dart';
 import 'package:bluebubbles/app/layouts/setup/pages/welcome/welcome_page.dart';
 import 'package:bluebubbles/app/wrappers/stateful_boilerplate.dart';
 import 'package:bluebubbles/services/services.dart';
-import 'package:disable_battery_optimization/disable_battery_optimization.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_acrylic/flutter_acrylic.dart';
 import 'package:get/get.dart';
-import 'package:permission_handler/permission_handler.dart';
 
 class SetupViewController extends StatefulController {
   final pageController = PageController(initialPage: 0);
@@ -25,7 +19,7 @@ class SetupViewController extends StatefulController {
   String error = "";
   bool obscurePass = true;
 
-  int get pageOfNoReturn => kIsWeb || kIsDesktop ? 3 : 5;
+  int get pageOfNoReturn => 3;
 
   void updatePage(int newPage) {
     currentPage = newPage;
@@ -85,7 +79,7 @@ class _SetupViewState extends OptimizedState<SetupView> {
     return PopScope(
       canPop: false,
       child: Scaffold(
-        backgroundColor: ss.settings.windowEffect.value != WindowEffect.disabled ? Colors.transparent : context.theme.colorScheme.background,
+        backgroundColor: context.theme.colorScheme.background,
         body: SafeArea(
           child: Column(
             children: <Widget>[
@@ -106,7 +100,7 @@ class SetupHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(top: kIsDesktop ? 40 : 20, left: 20, right: 20),
+      padding: EdgeInsets.only(top: 20, left: 20, right: 20),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -168,7 +162,7 @@ class _PageNumberState extends CustomState<PageNumber, int, SetupViewController>
             style: context.theme.textTheme.bodyLarge!.copyWith(color: Colors.white, fontWeight: FontWeight.bold)
           ),
           TextSpan(
-            text: " of ${kIsWeb ? "4" : kIsDesktop ? "5" : "7"}",
+            text: " of 4",
             style: context.theme.textTheme.bodyLarge!.copyWith(color: Colors.white38, fontWeight: FontWeight.bold)
           ),
         ],
@@ -185,39 +179,14 @@ class SetupPages extends StatelessWidget {
     return Expanded(
       child: PageView(
         onPageChanged: (page) {
-          // skip pages if the things required are already complete
-          if (!kIsWeb && !kIsDesktop && page == 1 && controller.currentPage == 1) {
-            Permission.contacts.status.then((status) {
-              if (status.isGranted) {
-                controller.pageController.nextPage(
-                  duration: const Duration(milliseconds: 300),
-                  curve: Curves.easeInOut,
-                );
-              }
-            });
-          }
-          if (!kIsWeb && !kIsDesktop && page == 2 && controller.currentPage == 2) {
-            DisableBatteryOptimization.isAllBatteryOptimizationDisabled.then((isDisabled) {
-              if (isDisabled ?? false) {
-                controller.pageController.nextPage(
-                  duration: const Duration(milliseconds: 300),
-                  curve: Curves.easeInOut,
-                );
-              }
-            });
-          }
           controller.updatePage(page + 1);
         },
         physics: const NeverScrollableScrollPhysics(),
         controller: controller.pageController,
         children: <Widget>[
           WelcomePage(),
-          if (!kIsWeb && !kIsDesktop) RequestContacts(),
-          if (!kIsWeb && !kIsDesktop) BatteryOptimizationCheck(),
           MacSetupCheck(),
           ServerCredentials(),
-          if (!kIsWeb)
-            SyncSettings(),
           SyncProgress(),
           //ThemeSelector(),
         ],

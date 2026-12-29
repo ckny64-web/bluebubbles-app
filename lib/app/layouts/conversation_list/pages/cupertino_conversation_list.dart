@@ -12,7 +12,6 @@ import 'package:bluebubbles/services/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_acrylic/flutter_acrylic.dart';
 import 'package:get/get.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
@@ -30,25 +29,19 @@ class CupertinoConversationListState extends OptimizedState<CupertinoConversatio
 
   bool get showUnknown => widget.parentController.showUnknownSenders;
 
-  Color get backgroundColor => ss.settings.windowEffect.value == WindowEffect.disabled ? context.theme.colorScheme.background : Colors.transparent;
+  Color get backgroundColor => context.theme.colorScheme.background;
 
   ConversationListController get controller => widget.parentController;
 
   @override
   void initState() {
     super.initState();
-    // update widget when background color changes
-    if (kIsDesktop) {
-      ss.settings.windowEffect.listen((WindowEffect effect) {
-        setState(() {});
-      });
-    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ss.settings.windowEffect.value != WindowEffect.disabled ? Colors.transparent : context.theme.colorScheme.background,
+      backgroundColor: context.theme.colorScheme.background,
       extendBodyBehindAppBar: !showArchived && !showUnknown,
       floatingActionButton: Obx(() => !ss.settings.moveChatCreatorToHeader.value && !showArchived && !showUnknown
           ? ConversationListFAB(parentController: controller)
@@ -81,10 +74,10 @@ class CupertinoConversationListState extends OptimizedState<CupertinoConversatio
                         return const SliverToBoxAdapter(child: SizedBox.shrink());
                       }
 
-                      int rowCount = context.mediaQuery.orientation == Orientation.portrait || kIsDesktop
+                      int rowCount = (context.mediaQuery.orientation == Orientation.portrait)
                           ? ss.settings.pinRowsPortrait.value
                           : ss.settings.pinRowsLandscape.value;
-                      int colCount = kIsDesktop ? ss.settings.pinColumnsLandscape.value : ss.settings.pinColumnsPortrait.value;
+                      int colCount = ss.settings.pinColumnsPortrait.value;
                       int pinCount = _chats.length;
                       int usedRowCount = min((pinCount / colCount).ceil(), rowCount);
                       int maxOnPage = rowCount * colCount;
@@ -173,13 +166,11 @@ class CupertinoConversationListState extends OptimizedState<CupertinoConversatio
                                       child: SmoothPageIndicator(
                                         count: _pageCount,
                                         controller: _controller,
-                                        onDotClicked: kIsDesktop || kIsWeb
-                                            ? (page) => _controller.animateToPage(
-                                                  page,
-                                                  curve: Curves.linear,
-                                                  duration: const Duration(milliseconds: 150),
-                                                )
-                                            : null,
+                                        onDotClicked: (page) => _controller.animateToPage(
+                                              page,
+                                              curve: Curves.linear,
+                                              duration: const Duration(milliseconds: 150),
+                                            ),
                                         effect: ColorTransitionEffect(
                                           activeDotColor: context.theme.colorScheme.primary,
                                           dotColor: context.theme.colorScheme.outline,

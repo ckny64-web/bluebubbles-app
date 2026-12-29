@@ -7,11 +7,9 @@ import 'package:bluebubbles/database/models.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:collection/collection.dart';
 import 'package:defer_pointer/defer_pointer.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:flutter_acrylic/flutter_acrylic.dart';
 
 void showReplyThread(BuildContext context, Message message, MessagePart part, MessagesService service, ConversationViewController cvController) {
   final originatorPart = message.threadOriginatorGuid != null ? message.normalizedThreadPart : part.part;
@@ -76,16 +74,14 @@ void _buildThreadView(List<Message> _messages, int? originatorPart, Conversation
                       statusBarIconBrightness: context.theme.colorScheme.brightness.opposite,
                     ),
                     child: Scaffold(
-                      backgroundColor: kIsDesktop && ss.settings.windowEffect.value != WindowEffect.disabled
-                          ? context.theme.colorScheme.properSurface.withValues(alpha: 0.9)
-                          : Colors.transparent,
+                      backgroundColor: Colors.transparent,
                       body: Stack(
                         fit: StackFit.expand,
                         children: [
                           BackdropFilter(
                             filter: ImageFilter.blur(
-                                sigmaX: kIsDesktop && ss.settings.windowEffect.value != WindowEffect.disabled ? 0 : 30,
-                                sigmaY: kIsDesktop && ss.settings.windowEffect.value != WindowEffect.disabled ? 0 : 30),
+                                sigmaX: 30,
+                                sigmaY: 30),
                             child: Container(
                               color: context.theme.colorScheme.properSurface.withValues(alpha: 0.3),
                             ),
@@ -140,8 +136,6 @@ void _buildThreadView(List<Message> _messages, int? originatorPart, Conversation
       opaque: false,
     ),
   ).then((_) {
-    if (kIsDesktop || kIsWeb) {
-      cvController.focusNode.requestFocus();
-    }
+    cvController.focusNode.requestFocus();
   });
 }

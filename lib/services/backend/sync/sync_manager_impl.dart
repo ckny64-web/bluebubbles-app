@@ -2,10 +2,8 @@ import 'dart:async';
 import 'package:universal_io/io.dart';
 
 import 'package:bluebubbles/utils/logger/logger.dart';
-import 'package:bluebubbles/helpers/helpers.dart';
 import 'package:get/get.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 import 'package:tuple/tuple.dart';
 
 enum SyncStatus { IDLE, IN_PROGRESS, STOPPING, COMPLETED_SUCCESS, COMPLETED_ERROR }
@@ -126,9 +124,6 @@ abstract class SyncManager {
     if (text.isNotEmpty) {
       final now = DateTime.now().toLocal();
       String filePath = "/storage/emulated/0/Download/";
-      if (kIsDesktop) {
-        filePath = (await getDownloadsDirectory())!.path;
-      }
       filePath = p.join(
           filePath, "BlueBubbles-sync-${now.year}${now.month}${now.day}_${now.hour}${now.minute}${now.second}.txt");
       File file = File(filePath);

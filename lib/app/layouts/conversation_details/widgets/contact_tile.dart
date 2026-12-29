@@ -1,4 +1,3 @@
-import 'package:bluebubbles/app/layouts/conversation_details/dialogs/address_picker.dart';
 import 'package:bluebubbles/utils/logger/logger.dart';
 import 'package:bluebubbles/app/components/avatars/contact_avatar_widget.dart';
 import 'package:bluebubbles/database/models.dart';
@@ -11,7 +10,6 @@ import 'package:bluebubbles/services/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
-import 'package:universal_io/io.dart';
 
 class ContactTile extends StatelessWidget {
   final Handle handle;
@@ -31,24 +29,10 @@ class ContactTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool redactedMode = ss.settings.redactedMode.value;
     final bool hideInfo = redactedMode && ss.settings.hideContactInfo.value;
-    final bool isEmail = handle.address.isEmail;
     final child = InkWell(
       onLongPress: () {
         Clipboard.setData(ClipboardData(text: handle.address));
-        if (!Platform.isAndroid || (fs.androidInfo?.version.sdkInt ?? 0) < 33) {
-          showSnackbar("Copied", "Address copied to clipboard!");
-        }
-      },
-      onTap: () async {
-        if (contact == null) {
-          await mcs.invokeMethod("open-contact-form", {'address': handle.address, 'address_type': handle.address.isEmail ? 'email' : 'phone'});
-        } else {
-          try {
-            await mcs.invokeMethod("view-contact-form", {'id': contact!.id});
-          } catch (_) {
-            showSnackbar("Error", "Failed to find contact on device!");
-          }
-        }
+        showSnackbar("Copied", "Address copied to clipboard!");
       },
       child: ListTile(
         mouseCursor: MouseCursor.defer,
@@ -69,77 +53,7 @@ class ContactTile extends StatelessWidget {
           handle: handle,
           borderThickness: 0.1,
         ),
-        trailing: kIsWeb || (kIsDesktop && !isEmail) || (!isEmail && (contact?.phones.isEmpty ?? true))
-            ? Container(width: 2)
-            : FittedBox(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            mainAxisSize: MainAxisSize.max,
-            children: <Widget>[
-              if ((contact == null && isEmail) || (contact?.emails.length ?? 0) > 0)
-                ButtonTheme(
-                  minWidth: 1,
-                  child: TextButton(
-                    style: TextButton.styleFrom(
-                      shape: const CircleBorder(),
-                      backgroundColor: ss.settings.skin.value != Skins.iOS ? null : context.theme.colorScheme.secondary,
-                    ),
-                    onLongPress: () => showAddressPicker(contact, handle, context, isEmail: true, isLongPressed: true),
-                    onPressed: () => showAddressPicker(contact, handle, isEmail: true, context),
-                    child: Icon(
-                        ss.settings.skin.value == Skins.iOS ? CupertinoIcons.mail : Icons.email,
-                        color: ss.settings.skin.value != Skins.iOS
-                            ? context.theme.colorScheme.onBackground
-                            : context.theme.colorScheme.onSecondary,
-                        size: ss.settings.skin.value != Skins.iOS ? 25 : 20
-                    ),
-                  ),
-                ),
-              if (((contact == null && !isEmail) || (contact?.phones.length ?? 0) > 0) && !kIsWeb && !kIsDesktop)
-                ButtonTheme(
-                  minWidth: 1,
-                  child: TextButton(
-                    style: TextButton.styleFrom(
-                      shape: const CircleBorder(),
-                      backgroundColor: ss.settings.skin.value != Skins.iOS ? null : context.theme.colorScheme.secondary,
-                    ),
-                    onLongPress: () => showAddressPicker(contact, handle, context, isLongPressed: true),
-                    onPressed: () => showAddressPicker(contact, handle, context),
-                    child: Icon(
-                        ss.settings.skin.value == Skins.iOS
-                            ? CupertinoIcons.phone
-                            : Icons.call,
-                        color: ss.settings.skin.value != Skins.iOS
-                            ? context.theme.colorScheme.onBackground
-                            : context.theme.colorScheme.onSecondary,
-                        size: ss.settings.skin.value != Skins.iOS ? 25 : 20
-                    ),
-                  ),
-                ),
-              if (((contact == null && !isEmail) || (contact?.phones.length ?? 0) > 0) && !kIsWeb && !kIsDesktop)
-                ButtonTheme(
-                  minWidth: 1,
-                  child: TextButton(
-                    style: TextButton.styleFrom(
-                      shape: const CircleBorder(),
-                      backgroundColor: ss.settings.skin.value != Skins.iOS ? null : context.theme.colorScheme.secondary,
-                    ),
-                    onLongPress: () => showAddressPicker(contact, handle, context, isLongPressed: true, video: true),
-                    onPressed: () => showAddressPicker(contact, handle, context, video: true),
-                    child: Icon(
-                        ss.settings.skin.value == Skins.iOS
-                            ? CupertinoIcons.video_camera
-                            : Icons.video_call_outlined,
-                        color: ss.settings.skin.value != Skins.iOS
-                            ? context.theme.colorScheme.onBackground
-                            : context.theme.colorScheme.onSecondary,
-                        size: ss.settings.skin.value != Skins.iOS ? 25 : 20
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
+        trailing: Container(width: 2),
       ),
     );
 

@@ -5,7 +5,6 @@ import 'package:bluebubbles/app/layouts/conversation_list/pages/search/search_vi
 import 'package:bluebubbles/app/wrappers/stateful_boilerplate.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_acrylic/flutter_acrylic.dart';
 import 'package:get/get.dart';
 
 class SamsungHeader extends CustomStateful<ConversationListController> {
@@ -16,9 +15,7 @@ class SamsungHeader extends CustomStateful<ConversationListController> {
 }
 
 class _SamsungHeaderState extends CustomState<SamsungHeader, void, ConversationListController> {
-  Color get backgroundColor => ss.settings.windowEffect.value == WindowEffect.disabled
-      ? headerColor
-      : Colors.transparent;
+  Color get backgroundColor => headerColor;
   bool get showArchived => controller.showArchivedChats;
   bool get showUnknown => controller.showUnknownSenders;
 
@@ -48,13 +45,13 @@ class _SamsungHeaderState extends CustomState<SamsungHeader, void, ConversationL
         pinned: true,
         stretch: true,
         expandedHeight: context.height / 3,
-        toolbarHeight: kToolbarHeight + (kIsDesktop ? 20 : 0),
+        toolbarHeight: kToolbarHeight,
         elevation: 0,
         scrolledUnderElevation: 0,
         automaticallyImplyLeading: false,
         flexibleSpace: LayoutBuilder(
           builder: (context, constraints) {
-            final double expandRatio = ((constraints.maxHeight - (kToolbarHeight + (kIsDesktop ? 20 : 0))) / (context.height / 3 - (kToolbarHeight + (kIsDesktop ? 20 : 0)))).clamp(0, 1);
+            final double expandRatio = ((constraints.maxHeight - kToolbarHeight) / (context.height / 3 - kToolbarHeight)).clamp(0, 1);
             final animation = AlwaysStoppedAnimation(expandRatio);
 
             return Stack(
@@ -76,7 +73,7 @@ class _SamsungHeaderState extends CustomState<SamsungHeader, void, ConversationL
                     alignment: Alignment.bottomLeft,
                     child: Container(
                       padding: EdgeInsets.only(left: showArchived || showUnknown ? 60 : 16),
-                      height: (kToolbarHeight + (kIsDesktop ? 20 : 0)),
+                      height: kToolbarHeight,
                       child: Align(
                         alignment: Alignment.centerLeft,
                         child: Row(
@@ -95,7 +92,7 @@ class _SamsungHeaderState extends CustomState<SamsungHeader, void, ConversationL
                 Align(
                   alignment: Alignment.bottomRight,
                   child: Container(
-                    height: (kToolbarHeight + (kIsDesktop ? 20 : 0)),
+                    height: kToolbarHeight,
                     child: Align(
                       alignment: Alignment.center,
                       child: Row(

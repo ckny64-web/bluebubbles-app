@@ -1,18 +1,15 @@
 import 'dart:async';
 
-import 'package:audio_waveforms/audio_waveforms.dart';
 import 'package:bluebubbles/helpers/ui/facetime_helpers.dart';
 import 'package:bluebubbles/database/models.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:bluebubbles/helpers/helpers.dart';
-import 'package:bluebubbles/utils/file_utils.dart';
 import 'package:bluebubbles/utils/logger/logger.dart';
 import 'package:collection/collection.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart' hide Response;
 import 'package:tuple/tuple.dart';
-import 'package:universal_io/io.dart';
 
 ActionHandler ah = Get.isRegistered<ActionHandler>() ? Get.find<ActionHandler>() : Get.put(ActionHandler());
 
@@ -256,15 +253,6 @@ class ActionHandler extends GetxService {
     final attachment = m.attachments.first!;
     final progress = Tuple2(attachment.guid!, 0.0.obs);
     attachmentProgress.add(progress);
-    // Save the attachment to storage and DB
-    if (!kIsWeb) {
-      String pathName = "${fs.appDocDir.path}/attachments/${attachment.guid}/${attachment.transferName}";
-      final file = await File(pathName).create(recursive: true);
-      if (attachment.mimeType == "image/gif") {
-        attachment.bytes = await fixSpeedyGifs(attachment.bytes!);
-      }
-      await file.writeAsBytes(attachment.bytes!);
-    }
     await c.addMessage(m);
   }
 
@@ -277,7 +265,7 @@ class ActionHandler extends GetxService {
     http.sendAttachment(
       c.guid,
       attachment.guid!,
-      PlatformFile(name: attachment.transferName!, bytes: attachment.bytes, path: kIsWeb ? null : attachment.path, size: attachment.totalBytes ?? 0),
+      PlatformFile(name: attachment.transferName!, bytes: attachment.bytes, path: null, size: attachment.totalBytes ?? 0),
       onSendProgress: (count, total) => progress.item2.value = count / attachment.bytes!.length,
       method: (ss.settings.enablePrivateAPI.value
           && ss.settings.privateAPIAttachmentSend.value)
@@ -345,7 +333,7 @@ class ActionHandler extends GetxService {
     if (tempGuid != null) return;
     Logger.info("New message: [${m.text}] - for chat [${c.guid}]", tag: "ActionHandler");
     // Gets the chat from the db or server (if new)
-    c = m.isParticipantEvent ? await handleNewOrUpdatedChat(c) : kIsWeb ? c : (Chat.findOne(guid: c.guid) ?? await handleNewOrUpdatedChat(c));
+    c = m.isParticipantEvent ? await handleNewOrUpdatedChat(c) : c;
     // Get the message handle
     m.handle = c.handles.firstWhereOrNull((e) => e.originalROWID == m.handleId) ?? Handle.findOne(originalROWID: m.handleId);
     
@@ -354,22 +342,9 @@ class ActionHandler extends GetxService {
     if (!shouldNotify) {
       Logger.info("Not notifying for already handled new message with GUID ${m.guid}...", tag: "ActionHandler");
     } else if (ss.settings.receiveSoundPath.value != null && ss.settings.soundVolume.value != 0) {
-      if (kIsDesktop && ls.isAlive) {
-        Player player = Player();
-        player.stream.completed
-            .firstWhere((completed) => completed)
-            .then((_) async => Future.delayed(const Duration(milliseconds: 500), () async => await player.dispose()));
-        await player.setVolume(ss.settings.soundVolume.value.toDouble());
-        await player.open(Media(ss.settings.receiveSoundPath.value!));
-      } else if (!kIsDesktop && !kIsWeb) {
-        PlayerController controller = PlayerController();
-        await controller
-            .preparePlayer(path: ss.settings.receiveSoundPath.value!, volume: ss.settings.soundVolume.value / 100)
-            .then((_) => controller.startPlayer());
-      }
     }
 
-    if ((!ls.isAlive || ss.settings.endpointUnifiedPush.value != "" || (cm.activeChat == null && Get.rawRoute?.settings.name != "/")) && shouldNotify) {
+    if ((!ls.isAlive || (cm.activeChat == null && Get.rawRoute?.settings.name != "/")) && shouldNotify) {
       await MessageHelper.handleNotification(m, c);
     }
     await c.addMessage(m);
@@ -405,10 +380,6 @@ class ActionHandler extends GetxService {
   }
 
   Future<Chat> handleNewOrUpdatedChat(Chat partialData) async {
-    // fetch all contacts for matching new handles if in background
-    if (!ls.isUiThread) {
-      await cs.init();
-    }
     // get and return the chat from server
     return await cm.fetchChat(partialData.guid) ?? partialData;
   }
@@ -441,9 +412,6 @@ class ActionHandler extends GetxService {
     }
 
     if (!ls.isAlive) {
-      if (kIsDesktop) {
-        await showFaceTimeOverlay(callUuid, caller, chatIcon, isAudio);
-      }
       await notif.createIncomingFaceTimeNotification(callUuid, caller, chatIcon, isAudio);
     } else {
       await showFaceTimeOverlay(callUuid, caller, chatIcon, isAudio);

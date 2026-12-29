@@ -6,7 +6,6 @@ import 'package:bluebubbles/app/wrappers/stateful_boilerplate.dart';
 import 'package:bluebubbles/database/models.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_acrylic/flutter_acrylic.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 
@@ -26,11 +25,11 @@ class _MaterialHeaderState extends CustomState<MaterialHeader, void, Conversatio
   Widget build(BuildContext context) {
     return Stack(
       children: [
-        Obx(() => Container(
+        Container(
               height: controller.selectedChats.isEmpty ? 100 : null,
               width: ns.width(context),
-              color: ss.settings.windowEffect.value == WindowEffect.disabled ? context.theme.colorScheme.properSurface : Colors.transparent,
-            )),
+              color: context.theme.colorScheme.properSurface,
+            ),
         AnimatedSwitcher(
           duration: const Duration(milliseconds: 500),
           child: controller.selectedChats.isEmpty
@@ -40,7 +39,7 @@ class _MaterialHeaderState extends CustomState<MaterialHeader, void, Conversatio
                       return Container(
                         decoration: BoxDecoration(
                           color: !ns.isAvatarOnly(context) && !showArchived && !showUnknown ? context.theme.colorScheme.properSurface
-                              .withValues(alpha: ss.settings.windowEffect.value == WindowEffect.disabled ? 1 : 0.7) : Colors.transparent,
+                              .withValues(alpha: 1) : Colors.transparent,
                         ),
                         child: Padding(
                               padding: const EdgeInsets.only(left: 5.0, top: 5.0, bottom: 5.0),

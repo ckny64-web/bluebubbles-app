@@ -8,19 +8,10 @@ import 'package:bluebubbles/app/wrappers/theme_switcher.dart';
 import 'package:bluebubbles/helpers/helpers.dart';
 import 'package:bluebubbles/database/models.dart';
 import 'package:bluebubbles/services/services.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_displaymode/flutter_displaymode.dart';
 import 'package:get/get.dart';
-import 'package:github/github.dart' hide Source;
-import 'package:local_auth/local_auth.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:store_checker/store_checker.dart';
 import 'package:tuple/tuple.dart';
-import 'package:universal_io/io.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:version/version.dart';
 
 SettingsService ss = Get.isRegistered<SettingsService>() ? Get.find<SettingsService>() : Get.put(SettingsService());
@@ -28,92 +19,15 @@ SettingsService ss = Get.isRegistered<SettingsService>() ? Get.find<SettingsServ
 class SettingsService extends GetxService {
   late Settings settings;
   late FCMData fcmData;
-  bool _canAuthenticate = false;
   bool _showingPapiPopup = false;
   late final SharedPreferences prefs;
   Completer<void> initCompleted = Completer<void>();
 
-  bool get canAuthenticate => _canAuthenticate && (Platform.isWindows || (fs.androidInfo?.version.sdkInt ?? 0) > 28);
-
-  Future<void> init({bool headless = false}) async {
+  Future<void> init() async {
     prefs = await SharedPreferences.getInstance();
     settings = Settings.getSettings();
-    if (!headless && !kIsWeb && !kIsDesktop) {
-      // refresh rate
-      try {
-        _canAuthenticate = await LocalAuthentication().isDeviceSupported();
-        final mode = await settings.getDisplayMode();
-        if (mode != DisplayMode.auto) {
-          FlutterDisplayMode.setPreferredMode(mode);
-        }
-      } catch (_) {}
-      // system appearance
-      if (settings.immersiveMode.value) {
-        SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-      }
-      SystemChrome.setPreferredOrientations([
-        DeviceOrientation.landscapeRight,
-        DeviceOrientation.landscapeLeft,
-        DeviceOrientation.portraitUp,
-        if (settings.allowUpsideDownRotation.value) DeviceOrientation.portraitDown,
-      ]);
-    }
-    // launch at startup
-    if (kIsDesktop) {
-      if (Platform.isWindows) {
-        try {
-          _canAuthenticate = await LocalAuthentication().isDeviceSupported();
-        } catch (_) {}
-      }
-      ss.settings.launchAtStartup.value = await setupLaunchAtStartup(ss.settings.launchAtStartup.value, ss.settings.launchAtStartupMinimized.value);
-    }
 
     initCompleted.complete();
-  }
-
-  /// Returns true if LaunchAtStartup is enabled and false if it is disabled
-  Future<bool> setupLaunchAtStartup(bool launchAtStartup, bool minimized) async {
-    // Can't use fs here because it hasn't been initialized yet
-    if (!isMsix) {
-      LaunchAtStartup.setup((await PackageInfo.fromPlatform()).appName, minimized);
-      if (launchAtStartup) {
-        await LaunchAtStartup.enable();
-        return true;
-      }
-      await LaunchAtStartup.disable();
-      return false;
-    } else if (launchAtStartup) {
-      /// Copied from https://github.com/Merrit/nyrna/pull/172/files
-      /// Custom because LaunchAtStartup's implementation doesn't support args yet.
-      String script = '''
-        \$TargetPath = "shell:AppsFolder\\$windowsAppPackageName"
-        \$ShortcutFile = "\$env:USERPROFILE\\Start Menu\\Programs\\Startup\\$appName.lnk"
-        \$WScriptShell = New-Object -ComObject WScript.Shell
-        \$Shortcut = \$WScriptShell.CreateShortcut(\$ShortcutFile)
-        \$Shortcut.TargetPath = \$TargetPath
-        \$Shortcut.Arguments = "${minimized ? 'minimized' : ''}"
-        \$Shortcut.Save()
-        ''';
-      await Process.run(
-        'powershell',
-        ['-Command', script],
-      );
-    } else {
-      const String script = '''
-        Remove-Item -Path "\$env:USERPROFILE\\Start Menu\\Programs\\Startup\\$appName.lnk"
-      ''';
-      await Process.run(
-        'powershell',
-        ['-Command', script],
-      );
-    }
-    final createdShortcut = File(
-      '${Platform.environment['USERPROFILE']}\\Start Menu\\Programs\\Startup\\$appName.lnk',
-    );
-    if (!createdShortcut.existsSync()) {
-      return false;
-    }
-    return true;
   }
 
   // this is a separate method because objectbox needs to be initialized
@@ -121,16 +35,10 @@ class SettingsService extends GetxService {
     fcmData = FCMData.getFCM();
   }
 
-  Future<void> saveSettings([Settings? newSettings, bool updateDisplayMode = false]) async {
+  Future<void> saveSettings([Settings? newSettings]) async {
     // Set the new settings as the current settings in the manager
     settings = newSettings ?? settings;
     settings.save();
-    if (updateDisplayMode && !kIsWeb && !kIsDesktop) {
-      try {
-        final mode = await settings.getDisplayMode();
-        FlutterDisplayMode.setPreferredMode(mode);
-      } catch (_) {}
-    }
   }
 
   Future<void> saveFCMData(FCMData data) async {
@@ -406,52 +314,6 @@ class SettingsService extends GetxService {
   }
 
   Future<void> checkClientUpdate() async {
-    if (!kIsDesktop && (kIsWeb || (await StoreChecker.getSource) != Source.IS_INSTALLED_FROM_LOCAL_SOURCE)) return;
-    if (kIsDesktop) return; // todo
-    final github = GitHub();
-    final stream = github.repositories.listReleases(RepositorySlug('bluebubblesapp', 'bluebubbles-app'));
-    final release = await stream.firstWhere((element) => !(element.isDraft ?? false) && !(element.isPrerelease ?? false) && element.tagName != null);
-    final version = release.tagName!.split("+").first.replaceAll("v", "");
-    final code = release.tagName!.split("+").last;
-    final buildNumber = fs.packageInfo.buildNumber.lastChars(min(4, fs.packageInfo.buildNumber.length));
-    if (int.parse(code) <= int.parse(buildNumber) || prefs.getString("client-update-check") == code) return;
-    showDialog(
-      context: Get.context!,
-      builder: (context) => AlertDialog(
-        backgroundColor: context.theme.colorScheme.properSurface,
-        title: Text("App Update Check", style: context.theme.textTheme.titleLarge),
-        content: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            const SizedBox(
-              height: 15.0,
-            ),
-            Text("Updates available:", style: context.theme.textTheme.bodyLarge),
-            const SizedBox(
-              height: 15.0,
-            ),
-            Text("Version: $version\nRelease Date: ${buildDate(release.createdAt)}\nRelease Name: ${release.name}",
-                style: context.theme.textTheme.bodyLarge)
-          ],
-        ),
-        actions: [
-          if (release.htmlUrl != null)
-            TextButton(
-              child: Text("Download", style: context.theme.textTheme.bodyLarge!.copyWith(color: context.theme.colorScheme.primary)),
-              onPressed: () async {
-                await launchUrl(Uri.parse(release.htmlUrl!), mode: LaunchMode.externalApplication);
-              },
-            ),
-          TextButton(
-            child: Text("OK", style: context.theme.textTheme.bodyLarge!.copyWith(color: context.theme.colorScheme.primary)),
-            onPressed: () async {
-              await prefs.setString("client-update-check", code);
-              Navigator.of(context).pop();
-            },
-          ),
-        ],
-      ),
-    );
+    return;
   }
 }

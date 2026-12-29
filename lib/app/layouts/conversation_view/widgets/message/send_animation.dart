@@ -54,17 +54,8 @@ class _SendAnimationState
       await controller.scrollToBottom();
     }
     if (ss.settings.sendSoundPath.value != null && !(isNullOrEmptyString(text) && isNullOrEmptyString(subject) && controller.pickedAttachments.isEmpty)) {
-      if (kIsDesktop) {
-        Player player = Player();
-        await player.setVolume(ss.settings.soundVolume.value.toDouble());
-        await player.open(Media(ss.settings.sendSoundPath.value!));
-        player.stream.completed
-            .firstWhere((completed) => completed)
-            .then((_) async => Future.delayed(const Duration(milliseconds: 450), () async => await player.dispose()));
-      } else {
-        PlayerController controller = PlayerController();
-        controller.preparePlayer(path: ss.settings.sendSoundPath.value!, volume: ss.settings.soundVolume.value / 100).then((_) => controller.startPlayer());
-      }
+      PlayerController controller = PlayerController();
+      controller.preparePlayer(path: ss.settings.sendSoundPath.value!, volume: ss.settings.soundVolume.value / 100).then((_) => controller.startPlayer());
     }
     for (int i = 0; i < attachments.length; i++) {
       final file = attachments[i];

@@ -23,7 +23,6 @@ import 'package:confetti/confetti.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_acrylic/window_effect.dart';
 import 'package:get/get.dart';
 import 'package:simple_animations/simple_animations.dart';
 import 'package:supercharged/supercharged.dart';
@@ -136,16 +135,14 @@ void sendEffectAction(
                   statusBarIconBrightness: context.theme.colorScheme.brightness.opposite,
                 ),
                 child: Scaffold(
-                  backgroundColor: kIsDesktop && ss.settings.windowEffect.value != WindowEffect.disabled
-                      ? context.theme.colorScheme.properSurface.withValues(alpha: 0.9)
-                      : Colors.transparent,
+                  backgroundColor: Colors.transparent,
                   body: Stack(
                     fit: StackFit.expand,
                     children: [
                       BackdropFilter(
                         filter: ImageFilter.blur(
-                            sigmaX: kIsDesktop && ss.settings.windowEffect.value != WindowEffect.disabled ? 0 : 30,
-                            sigmaY: kIsDesktop && ss.settings.windowEffect.value != WindowEffect.disabled ? 0 : 30),
+                            sigmaX: 30,
+                            sigmaY: 30),
                         child: Container(
                           color: context.theme.colorScheme.properSurface.withValues(alpha: 0.3),
                         ),

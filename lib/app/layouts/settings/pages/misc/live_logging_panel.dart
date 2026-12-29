@@ -6,7 +6,6 @@ import 'package:bluebubbles/services/services.dart';
 import 'package:bluebubbles/utils/logger/logger.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_acrylic/flutter_acrylic.dart';
 import 'package:get/get.dart';
 
 class LiveLoggingPanel extends StatefulWidget {
@@ -65,17 +64,9 @@ class _LiveLoggingPanel extends State<LiveLoggingPanel> {
   @override
   Widget build(BuildContext context) {
     final Rx<Color> _backgroundColor =
-        (kIsDesktop && ss.settings.windowEffect.value == WindowEffect.disabled
-                ? Colors.transparent
-                : context.theme.colorScheme.background)
+        (context.theme.colorScheme.background)
             .obs;
 
-    if (kIsDesktop) {
-      ss.settings.windowEffect.listen((WindowEffect effect) =>
-          _backgroundColor.value = effect != WindowEffect.disabled
-              ? Colors.transparent
-              : context.theme.colorScheme.background);
-    }
     return AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle(
           systemNavigationBarColor: ss.settings.immersiveMode.value
@@ -100,7 +91,7 @@ class _LiveLoggingPanel extends State<LiveLoggingPanel> {
                             Brightness.dark
                         ? SystemUiOverlayStyle.light
                         : SystemUiOverlayStyle.dark,
-                    toolbarHeight: kIsDesktop ? 80 : 50,
+                    toolbarHeight: 50,
                     elevation: 0,
                     scrolledUnderElevation: 3,
                     surfaceTintColor: context.theme.colorScheme.primary,

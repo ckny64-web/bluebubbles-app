@@ -28,7 +28,7 @@ class _NotificationPanelState extends OptimizedState<NotificationPanel> with Sin
   @override
   void initState() {
     super.initState();
-    tabController = TabController(vsync: this, length: kIsWeb ? 1 : 2);
+    tabController = TabController(vsync: this, length: 1);
   }
 
   @override
@@ -50,33 +50,19 @@ class _NotificationPanelState extends OptimizedState<NotificationPanel> with Sin
                             : materialSubtitle),
                   )),
             SettingsSection(backgroundColor: tileColor, children: [
-              if (!kIsWeb)
-                Obx(() => SettingsSwitch(
-                  onChanged: (bool val) {
-                    ss.settings.notifyOnChatList.value = val;
-                    saveSettings();
-                  },
-                  initialVal: ss.settings.notifyOnChatList.value,
-                  title: "Send Notifications on Chat List",
-                  subtitle:
-                  "Sends notifications for new messages while in the chat list or chat creator",
-                  isThreeLine: true,
-                  backgroundColor: tileColor,
-                )),
-              if (kIsWeb)
-                SettingsTile(
-                  onTap: () async {
-                    String res = await uh.Notification.requestPermission();
-                    setState(() {});
-                    showSnackbar("Notice", "Notification permission $res");
-                  },
-                  title: uh.Notification.permission == "granted"
-                      ? "Notifications enabled"
-                      : uh.Notification.permission == "denied"
-                      ? "Notifications denied, please update your browser settings to re-enable notifications"
-                      : "Click to enable notifications",
-                  backgroundColor: tileColor,
-                ),
+              SettingsTile(
+                onTap: () async {
+                  String res = await uh.Notification.requestPermission();
+                  setState(() {});
+                  showSnackbar("Notice", "Notification permission $res");
+                },
+                title: uh.Notification.permission == "granted"
+                    ? "Notifications enabled"
+                    : uh.Notification.permission == "denied"
+                    ? "Notifications denied, please update your browser settings to re-enable notifications"
+                    : "Click to enable notifications",
+                backgroundColor: tileColor,
+              ),
               const SettingsDivider(padding: EdgeInsets.only(left: 16.0)),
               Obx(() => SettingsSwitch(
                 onChanged: (bool val) {
@@ -198,15 +184,6 @@ class _NotificationPanelState extends OptimizedState<NotificationPanel> with Sin
           children: <Widget>[
             NotificationListener<ScrollEndNotification>(
               onNotification: (_) {
-                if (ss.settings.skin.value != Skins.Samsung || kIsWeb || kIsDesktop) return false;
-                final scrollDistance = context.height / 3 - 57;
-
-                if (controller1.offset > 0 && controller1.offset < scrollDistance) {
-                  final double snapOffset = controller1.offset / scrollDistance > 0.5 ? scrollDistance : 0;
-
-                  Future.microtask(() =>
-                      controller1.animateTo(snapOffset, duration: const Duration(milliseconds: 200), curve: Curves.linear));
-                }
                 return false;
               },
               child: ScrollbarWrapper(
@@ -214,7 +191,7 @@ class _NotificationPanelState extends OptimizedState<NotificationPanel> with Sin
                 child: Obx(() => CustomScrollView(
                     controller: controller1,
                     physics:
-                    (kIsDesktop || kIsWeb) ? const NeverScrollableScrollPhysics() : ThemeSwitcher.getScrollPhysics(),
+                    const NeverScrollableScrollPhysics(),
                     slivers: <Widget>[
                       if (samsung)
                         SliverAppBar(
@@ -298,31 +275,9 @@ class _NotificationPanelState extends OptimizedState<NotificationPanel> with Sin
                 ),
               ),
             ),
-            if (!kIsWeb) ChatList(),
           ],
         ),
-        bottomNavigationBar: kIsWeb ? null : NavigationBar(
-          selectedIndex: index.value,
-          backgroundColor: headerColor,
-          destinations: [
-            NavigationDestination(
-              icon: Icon(iOS ? CupertinoIcons.globe : Icons.public),
-              label: "GLOBAL OPTIONS",
-            ),
-            NavigationDestination(
-              icon: Icon(
-                iOS
-                    ? CupertinoIcons.conversation_bubble
-                    : Icons.chat_bubble_outline,
-              ),
-              label: "CHAT OPTIONS",
-            ),
-          ],
-          onDestinationSelected: (page) {
-            index.value = page;
-            tabController.animateTo(page);
-          },
-        ),
+        bottomNavigationBar: null,
       )
     ));
   }

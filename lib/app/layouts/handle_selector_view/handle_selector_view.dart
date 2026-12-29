@@ -11,7 +11,6 @@ import 'package:bluebubbles/utils/string_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_acrylic/window_effect.dart';
 import 'package:get/get.dart' hide Response;
 import 'package:slugify/slugify.dart';
 
@@ -115,16 +114,14 @@ class HandleSelectorViewState extends OptimizedState<HandleSelectorView> {
         statusBarIconBrightness: context.theme.colorScheme.brightness.opposite,
       ),
       child: Scaffold(
-        backgroundColor: ss.settings.windowEffect.value != WindowEffect.disabled
-            ? Colors.transparent
-            : context.theme.colorScheme.background,
+        backgroundColor: context.theme.colorScheme.background,
         appBar: PreferredSize(
-            preferredSize: Size(ns.width(context), kIsDesktop ? 90 : 50),
+            preferredSize: Size(ns.width(context), 50),
             child: AppBar(
                 systemOverlayStyle: context.theme.colorScheme.brightness == Brightness.dark
                     ? SystemUiOverlayStyle.light
                     : SystemUiOverlayStyle.dark,
-                toolbarHeight: kIsDesktop ? 90 : 50,
+                toolbarHeight: 50,
                 elevation: 0,
                 scrolledUnderElevation: 3,
                 surfaceTintColor: context.theme.colorScheme.primary,

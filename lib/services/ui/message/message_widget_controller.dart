@@ -5,12 +5,9 @@ import 'package:bluebubbles/app/layouts/conversation_view/widgets/message/messag
 import 'package:bluebubbles/app/layouts/conversation_view/widgets/message/misc/message_properties.dart';
 import 'package:bluebubbles/app/layouts/conversation_view/widgets/message/timestamp/delivered_indicator.dart';
 import 'package:bluebubbles/app/wrappers/stateful_boilerplate.dart';
-import 'package:bluebubbles/helpers/helpers.dart';
-import 'package:bluebubbles/database/database.dart';
 import 'package:bluebubbles/database/models.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:collection/collection.dart';
-import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 
 MessageWidgetController mwc(Message message) => Get.isRegistered<MessageWidgetController>(tag: message.guid)
@@ -48,31 +45,13 @@ class MessageWidgetController extends StatefulController with GetSingleTickerPro
   void onInit() {
     super.onInit();
     buildMessageParts();
-    if (!kIsWeb && message.id != null) {
-      final messageQuery = Database.messages.query(Message_.id.equals(message.id!)).watch();
-      sub = messageQuery.listen((Query<Message> query) async {
-        if (message.id == null) return;
-        final _message = await runAsync(() {
-          return Database.messages.get(message.id!);
-        });
-        if (_message != null) {
-          if (_message.hasAttachments) {
-            _message.attachments = List<Attachment>.from(_message.dbAttachments);
-          }
-          _message.associatedMessages = message.associatedMessages;
-          _message.handle = _message.getHandle();
-          updateMessage(_message);
-        }
-      });
-    } else if (kIsWeb) {
-      sub = WebListeners.messageUpdate.listen((tuple) {
-        final _message = tuple.item1;
-        final tempGuid = tuple.item2;
-        if (_message.guid == message.guid || tempGuid == message.guid) {
-          updateMessage(_message);
-        }
-      });
-    }
+    sub = WebListeners.messageUpdate.listen((tuple) {
+      final _message = tuple.item1;
+      final tempGuid = tuple.item2;
+      if (_message.guid == message.guid || tempGuid == message.guid) {
+        updateMessage(_message);
+      }
+    });
   }
 
   @override

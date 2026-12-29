@@ -99,12 +99,8 @@ class ListItem extends StatelessWidget {
 
       if (ss.settings.swipableConversationTiles.value) {
         return Dismissible(
-          background: (kIsDesktop || kIsWeb)
-              ? null
-              : Obx(() => slideBackground(chat, false)),
-          secondaryBackground: (kIsDesktop || kIsWeb)
-              ? null
-              : Obx(() => slideBackground(chat, true)),
+          background: null,
+          secondaryBackground: null,
           key: UniqueKey(),
           onDismissed: (direction) {
             MaterialSwipeAction action;

@@ -7,16 +7,12 @@ import 'package:bluebubbles/app/layouts/conversation_view/widgets/message/reply/
 import 'package:bluebubbles/app/wrappers/theme_switcher.dart';
 import 'package:bluebubbles/app/wrappers/stateful_boilerplate.dart';
 import 'package:bluebubbles/helpers/helpers.dart';
-import 'package:bluebubbles/database/database.dart';
 import 'package:bluebubbles/database/models.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' hide BackButton;
 import 'package:flutter/services.dart';
-import 'package:flutter_acrylic/flutter_acrylic.dart';
 import 'package:get/get.dart';
-import 'package:universal_io/io.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class MaterialHeader extends StatelessWidget implements PreferredSizeWidget {
   const MaterialHeader({Key? key, required this.controller});
@@ -25,7 +21,7 @@ class MaterialHeader extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Rx<Color> _backgroundColor = context.theme.colorScheme.background.withValues(alpha: (kIsDesktop && ss.settings.windowEffect.value != WindowEffect.disabled) ? 0.4 : 1).obs;
+    final Rx<Color> _backgroundColor = context.theme.colorScheme.background.withValues(alpha: 1).obs;
 
     return Stack(
           children: [Obx(() => AppBar(
@@ -34,10 +30,10 @@ class MaterialHeader extends StatelessWidget implements PreferredSizeWidget {
           ? SystemUiOverlayStyle.light
           : SystemUiOverlayStyle.dark,
       automaticallyImplyLeading: false,
-      toolbarHeight: (kIsDesktop ? 25 : 0) + kToolbarHeight,
+      toolbarHeight: (0) + kToolbarHeight,
       leadingWidth: 30,
       leading: Padding(
-        padding: EdgeInsets.only(left: 5.0, top: kIsDesktop ? 20 : 0),
+        padding: EdgeInsets.only(left: 5.0, top: 0),
         child: BackButton(
           color: context.theme.colorScheme.onBackground,
           onPressed: () {
@@ -46,20 +42,16 @@ class MaterialHeader extends StatelessWidget implements PreferredSizeWidget {
               controller.selected.clear();
               return true;
             }
-            if (ls.isBubble) {
-              SystemNavigator.pop();
-              return true;
-            }
             controller.close();
             return false;
           },
         ),
       ),
       title: Padding(
-        padding: EdgeInsets.only(top: kIsDesktop ? 20 : 0),
+        padding: EdgeInsets.only(top: 0),
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
-          onTap: controller.chat.isGroup ? () {
+          onTap: () {
             Navigator.of(context).push(
               ThemeSwitcher.buildPageRoute(
                 builder: (context) => ConversationDetails(
@@ -67,18 +59,6 @@ class MaterialHeader extends StatelessWidget implements PreferredSizeWidget {
                 ),
               ),
             );
-          } : () async {
-            final handle = controller.chat.participants.first;
-            final contact = handle.contact;
-            if (contact == null) {
-              await mcs.invokeMethod("open-contact-form", {'address': handle.address, 'address_type': handle.address.isEmail ? 'email' : 'phone'});
-            } else {
-              try {
-                await mcs.invokeMethod("view-contact-form", {'id': contact.id});
-              } catch (_) {
-                showSnackbar("Error", "Failed to find contact on device!");
-              }
-            }
           },
           child: Padding(
             padding: const EdgeInsets.all(5.0),
@@ -88,25 +68,11 @@ class MaterialHeader extends StatelessWidget implements PreferredSizeWidget {
       ),
       actions: [
         Padding(
-          padding: EdgeInsets.only(top: kIsDesktop ? 20 : 0),
+          padding: EdgeInsets.only(top: 0),
           child: ManualMark(controller: controller),
         ),
-        if (Platform.isAndroid && !controller.chat.isGroup && controller.chat.participants.first.address.isPhoneNumber)
-          IconButton(
-            icon: Icon(Icons.call_outlined, color: context.theme.colorScheme.onBackground),
-            onPressed: () {
-              launchUrl(Uri(scheme: "tel", path: controller.chat.participants.first.address));
-            },
-          ),
-        if (Platform.isAndroid && !controller.chat.isGroup && controller.chat.participants.first.address.isEmail)
-          IconButton(
-            icon: Icon(Icons.mail_outlined, color: context.theme.colorScheme.onBackground),
-            onPressed: () {
-              launchUrl(Uri(scheme: "mailto", path: controller.chat.participants.first.address));
-            },
-          ),
         Padding(
-          padding: EdgeInsets.only(top: kIsDesktop ? 20 : 0),
+          padding: EdgeInsets.only(top: 0),
           child: PopupMenuButton<int>(
             color: context.theme.colorScheme.properSurface,
             shape: ss.settings.skin.value != Skins.Material ? const RoundedRectangleBorder(
@@ -182,22 +148,20 @@ class MaterialHeader extends StatelessWidget implements PreferredSizeWidget {
                     style: context.textTheme.bodyLarge!.apply(color: context.theme.colorScheme.properOnSurface),
                   ),
                 ),
-                if (!ls.isBubble)
-                  PopupMenuItem(
-                    value: 1,
-                    child: Text(
-                      controller.chat.isArchived! ? 'Unarchive' : 'Archive',
-                      style: context.textTheme.bodyLarge!.apply(color: context.theme.colorScheme.properOnSurface),
-                    ),
+                PopupMenuItem(
+                  value: 1,
+                  child: Text(
+                    controller.chat.isArchived! ? 'Unarchive' : 'Archive',
+                    style: context.textTheme.bodyLarge!.apply(color: context.theme.colorScheme.properOnSurface),
                   ),
-                if (!ls.isBubble)
-                  PopupMenuItem(
-                    value: 2,
-                    child: Text(
-                      'Delete',
-                      style: context.textTheme.bodyLarge!.apply(color: context.theme.colorScheme.properOnSurface),
-                    ),
+                ),
+                PopupMenuItem(
+                  value: 2,
+                  child: Text(
+                    'Delete',
+                    style: context.textTheme.bodyLarge!.apply(color: context.theme.colorScheme.properOnSurface),
                   ),
+                ),
                 PopupMenuItem(
                   value: 3,
                   child: Text(
@@ -242,7 +206,7 @@ class MaterialHeader extends StatelessWidget implements PreferredSizeWidget {
   }
 
   @override
-  Size get preferredSize => Size.fromHeight(kIsDesktop ? 90 : kToolbarHeight);
+  Size get preferredSize => Size.fromHeight(kToolbarHeight);
 }
 
 class _ChatIconAndTitle extends CustomStateful<ConversationViewController> {
@@ -269,46 +233,22 @@ class _ChatIconAndTitleState extends CustomState<_ChatIconAndTitle, void, Conver
     cachedParticipants = controller.chat.handles;
     title = controller.chat.getTitle();
     // run query after render has completed
-    if (!kIsWeb) {
-      updateObx(() {
-        final titleQuery = Database.chats.query(Chat_.guid.equals(controller.chat.guid))
-            .watch();
-        sub = titleQuery.listen((Query<Chat> query) async {
-          final chat = await runAsync(() {
-            return Database.chats.get(controller.chat.id!)!;
-          });
-          // check if we really need to update this widget
-          if (chat.displayName != cachedDisplayName
-              || chat.handles.length != cachedParticipants.length) {
-            final newTitle = chat.getTitle();
-            if (newTitle != title) {
-              setState(() {
-                title = newTitle;
-              });
-            }
+    sub = WebListeners.chatUpdate.listen((chat) {
+      if (chat.guid == controller.chat.guid) {
+        // check if we really need to update this widget
+        if (chat.displayName != cachedDisplayName
+            || chat.participants.length != cachedParticipants.length) {
+          final newTitle = chat.getTitle();
+          if (newTitle != title) {
+            setState(() {
+              title = newTitle;
+            });
           }
-          cachedDisplayName = chat.displayName;
-          cachedParticipants = chat.handles;
-        });
-      });
-    } else {
-      sub = WebListeners.chatUpdate.listen((chat) {
-        if (chat.guid == controller.chat.guid) {
-          // check if we really need to update this widget
-          if (chat.displayName != cachedDisplayName
-              || chat.participants.length != cachedParticipants.length) {
-            final newTitle = chat.getTitle();
-            if (newTitle != title) {
-              setState(() {
-                title = newTitle;
-              });
-            }
-          }
-          cachedDisplayName = chat.displayName;
-          cachedParticipants = chat.participants;
         }
-      });
-    }
+        cachedDisplayName = chat.displayName;
+        cachedParticipants = chat.participants;
+      }
+    });
   }
 
   @override

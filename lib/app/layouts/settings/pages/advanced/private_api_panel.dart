@@ -6,7 +6,6 @@ import 'package:bluebubbles/app/wrappers/stateful_boilerplate.dart';
 import 'package:bluebubbles/database/models.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -221,7 +220,7 @@ class _PrivateAPIPanelState extends CustomState<PrivateAPIPanel, void, PrivateAP
                           ),
                           const SettingsDivider(),
                           SettingsSwitch(
-                            title: "Double-${kIsWeb || kIsDesktop ? "Click" : "Tap"} Message for Quick Tapback",
+                            title: "Double-Click Message for Quick Tapback",
                             initialVal: ss.settings.enableQuickTapback.value,
                             onChanged: (bool val) {
                               ss.settings.enableQuickTapback.value = val;
@@ -230,7 +229,7 @@ class _PrivateAPIPanelState extends CustomState<PrivateAPIPanel, void, PrivateAP
                               }
                               saveSettings();
                             },
-                            subtitle: "Send a tapback of your choosing when double ${kIsWeb || kIsDesktop ? "click" : "tapp"}ing a message",
+                            subtitle: "Send a tapback of your choosing when double clicking a message",
                             backgroundColor: tileColor,
                             isThreeLine: true,
                             leading: const SettingsLeadingIcon(

@@ -1,14 +1,11 @@
 import 'package:bluebubbles/utils/file_utils.dart';
 import 'package:bluebubbles/utils/logger/logger.dart';
-import 'package:bluebubbles/helpers/helpers.dart';
 import 'package:bluebubbles/database/models.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:collection/collection.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart' hide Response;
-import 'package:path/path.dart';
-import 'package:universal_io/io.dart';
 
 /// Get an instance of our [AttachmentDownloadService]
 AttachmentDownloadService attachmentDownloader = Get.isRegistered<AttachmentDownloadService>()
@@ -104,13 +101,7 @@ class AttachmentDownloadController extends GetxController {
     isFetching = true;
     stopwatch.start();
     var response = await http.downloadAttachment(attachment.guid!,
-        onReceiveProgress: (count, total) => setProgress(kIsWeb ? (count / total) : (count / attachment.totalBytes!))).catchError((err) async {
-      if (!kIsWeb) {
-        File file = File(attachment.path);
-        if (await file.exists()) {
-          await file.delete();
-        }
-      }
+        onReceiveProgress: (count, total) => setProgress(count / total)).catchError((err) async {
       for (Function f in errorFuncs) {
         f.call();
       }
@@ -126,21 +117,12 @@ class AttachmentDownloadController extends GetxController {
     } else {
       bytes = response.data;
     }
-    if (!kIsWeb && !kIsDesktop) {
-      File _file = await File(attachment.path).create(recursive: true);
-      await _file.writeAsBytes(bytes);
-    }
     attachment.webUrl = response.requestOptions.path;
     Logger.info("Finished fetching attachment");
     stopwatch.stop();
     Logger.info("Attachment downloaded in ${stopwatch.elapsedMilliseconds} ms");
 
     try {
-      // Compress the attachment
-      if (!kIsWeb) {
-        await as.loadAndGetProperties(attachment, actualPath: attachment.path);
-        attachment.save(null);
-      }
     } catch (ex) {
       // So what if it crashes here.... I don't care...
     }
@@ -152,30 +134,12 @@ class AttachmentDownloadController extends GetxController {
 
     file.value = PlatformFile(
       name: attachment.transferName!,
-      path: kIsWeb ? null : attachment.path,
+      path: null,
       size: bytes.length,
       bytes: bytes,
     );
     for (Function f in completeFuncs) {
       f.call(file.value);
-    }
-    if (kIsDesktop) {
-      if (attachment.bytes != null) {
-        File _file = await File(attachment.path).create(recursive: true);
-        await _file.writeAsBytes(attachment.bytes!.toList());
-      }
-    }
-    if (ss.settings.autoSave.value
-        && !kIsWeb
-        && !kIsDesktop
-        && !(attachment.isOutgoing ?? false)
-        && !(attachment.message.target?.isInteractive ?? false)) {
-      String filePath = "/storage/emulated/0/Download/";
-      if (attachment.mimeType?.startsWith("image") ?? false) {
-        await as.saveToDisk(file.value!, isAutoDownload: true);
-      } else if (file.value?.bytes != null) {
-        await File(join(filePath, file.value!.name)).writeAsBytes(file.value!.bytes!);
-      }
     }
   }
 

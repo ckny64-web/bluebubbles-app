@@ -30,15 +30,7 @@ class BackButton extends StatelessWidget {
         width: 48,
         child: XGestureDetector(
           supportTouch: true,
-          onTap: !kIsDesktop ? null : (details) {
-            final result = onPressed?.call() ?? false;
-            if (!result) {
-              if (Get.isSnackbarOpen) {
-                Get.closeAllSnackbars();
-              }
-              Navigator.of(context).pop();
-            }
-          },
+          onTap: null,
           child: IconButton(
             icon: Obx(() => Icon(
               ss.settings.skin.value != Skins.Material ? CupertinoIcons.back : Icons.arrow_back,
@@ -46,7 +38,6 @@ class BackButton extends StatelessWidget {
             )),
             iconSize: ss.settings.skin.value != Skins.Material ? 30 : 24,
             onPressed: () {
-              if (kIsDesktop) return;
               final result = onPressed?.call() ?? false;
               if (!result) {
                 if (Get.isSnackbarOpen) {
@@ -71,15 +62,7 @@ Widget buildBackButton(BuildContext context, {EdgeInsets padding = EdgeInsets.ze
       width: 48,
       child: XGestureDetector(
         supportTouch: true,
-        onTap: !kIsDesktop ? null : (details) {
-          final result = callback?.call() ?? true;
-          if (result) {
-            if (Get.isSnackbarOpen) {
-              Get.closeAllSnackbars();
-            }
-            Navigator.of(context).pop();
-          }
-        },
+        onTap: null,
         child: IconButton(
           iconSize: iconSize ?? (ss.settings.skin.value != Skins.Material ? 30 : 24),
           icon: skin != null
@@ -87,7 +70,6 @@ Widget buildBackButton(BuildContext context, {EdgeInsets padding = EdgeInsets.ze
               : Obx(() => Icon(ss.settings.skin.value != Skins.Material ? CupertinoIcons.back : Icons.arrow_back,
                   color: context.theme.colorScheme.primary)),
           onPressed: () {
-            if (kIsDesktop) return;
             final result = callback?.call() ?? true;
             if (result) {
               if (Get.isSnackbarOpen) {
@@ -141,64 +123,6 @@ Future<void> showConversationTileMenu(
       tapPosition.dy,
     ),
     items: <PopupMenuEntry>[
-      if (!kIsWeb)
-        PopupMenuItem(
-          padding: EdgeInsets.zero,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () {
-              chat.togglePin(!chat.isPinned!);
-              Navigator.pop(context);
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 15.0, vertical: 12.0),
-              child: Row(
-                children: <Widget>[
-                  Padding(
-                    padding: const EdgeInsets.only(right: 10),
-                    child: Icon(
-                      chat.isPinned! ? (ios ? CupertinoIcons.pin_slash : Icons.star_outline) : (ios ? CupertinoIcons.pin : Icons.star),
-                      color: context.theme.colorScheme.properOnSurface,
-                    ),
-                  ),
-                  Text(
-                    chat.isPinned! ? "Unpin" : "Pin",
-                    style: textTheme.bodyLarge!.copyWith(color: context.theme.colorScheme.properOnSurface),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      if (!kIsWeb)
-        PopupMenuItem(
-          padding: EdgeInsets.zero,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () {
-              chat.toggleMute(chat.muteType != "mute");
-              Navigator.pop(context);
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 15.0, vertical: 12.0),
-              child: Row(
-                children: <Widget>[
-                  Padding(
-                    padding: const EdgeInsets.only(right: 10),
-                    child: Icon(
-                      chat.muteType == "mute"
-                          ? (ios ? CupertinoIcons.bell : Icons.notifications_active)
-                          : (ios ? CupertinoIcons.bell_slash : Icons.notifications_off),
-                      color: context.theme.colorScheme.properOnSurface,
-                    ),
-                  ),
-                  Text(chat.muteType == "mute" ? 'Show Alerts' : 'Hide Alerts',
-                      style: textTheme.bodyLarge!.copyWith(color: context.theme.colorScheme.properOnSurface)),
-                ],
-              ),
-            ),
-          ),
-        ),
       PopupMenuItem(
         padding: EdgeInsets.zero,
         child: GestureDetector(
@@ -227,95 +151,6 @@ Future<void> showConversationTileMenu(
           ),
         ),
       ),
-      if (!kIsWeb)
-        PopupMenuItem(
-          padding: EdgeInsets.zero,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () {
-              chat.toggleArchived(!chat.isArchived!);
-              Navigator.pop(context);
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 15.0, vertical: 12.0),
-              child: Row(
-                children: <Widget>[
-                  Padding(
-                    padding: const EdgeInsets.only(right: 10),
-                    child: Icon(
-                      chat.isArchived!
-                          ? (ios ? CupertinoIcons.tray_arrow_up : Icons.unarchive)
-                          : (ios ? CupertinoIcons.tray_arrow_down : Icons.archive),
-                      color: context.theme.colorScheme.properOnSurface,
-                    ),
-                  ),
-                  Text(
-                    chat.isArchived! ? 'Unarchive' : 'Archive',
-                    style: textTheme.bodyLarge!.copyWith(color: context.theme.colorScheme.properOnSurface),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      if (!kIsWeb)
-        PopupMenuItem(
-          padding: EdgeInsets.zero,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () async {
-              Navigator.pop(context); // Remove PopupMenuItem
-              showDialog(
-                barrierDismissible: false,
-                context: context,
-                builder: (BuildContext context) {
-                  return AlertDialog(
-                    title: Text(
-                      "Are you sure?",
-                      style: context.theme.textTheme.titleLarge,
-                    ),
-                    content: Text("This chat will be deleted from this device only", style: context.theme.textTheme.bodyLarge),
-                    backgroundColor: context.theme.colorScheme.properSurface,
-                    actions: <Widget>[
-                      TextButton(
-                        child: Text("No", style: context.theme.textTheme.bodyLarge!.copyWith(color: context.theme.colorScheme.primary)),
-                        onPressed: () {
-                          Navigator.of(context).pop(); //Remove AlertDialog
-                        },
-                      ),
-                      TextButton(
-                        child: Text("Yes", style: context.theme.textTheme.bodyLarge!.copyWith(color: context.theme.colorScheme.primary)),
-                        onPressed: () async {
-                          chats.removeChat(chat);
-                          Chat.softDelete(chat);
-                          Navigator.pop(context); //Remove AlertDialog
-                        },
-                      ),
-                    ],
-                  );
-                },
-              );
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 15.0, vertical: 12.0),
-              child: Row(
-                children: <Widget>[
-                  Padding(
-                    padding: const EdgeInsets.only(right: 10),
-                    child: Icon(
-                      Icons.delete_forever_outlined,
-                      color: context.theme.colorScheme.properOnSurface,
-                    ),
-                  ),
-                  Text(
-                    'Delete',
-                    style: textTheme.bodyLarge!.copyWith(color: context.theme.colorScheme.properOnSurface),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
     ],
   );
 }
@@ -440,16 +275,9 @@ Future<void> paintGroupAvatar({
   }
 
   Color bgColor = theme.colorScheme.properSurface;
-  if (kIsDesktop && systemDark && ss.settings.useDesktopAccent.value) {
-    bgColor = ts.desktopAccentColor ?? bgColor;
-  }
   Paint paint = Paint()..color = bgColor;
   Offset _offset = Offset(size * 0.5, size * 0.5);
-  if (kIsDesktop) {
-    canvas.drawCircle(_offset, size * 0.5, paint);
-  } else {
-    canvas.drawRect(Rect.fromCenter(center: _offset, width: size, height: size), paint);
-  }
+  canvas.drawRect(Rect.fromCenter(center: _offset, width: size, height: size), paint);
 
   int realAvatarCount = min(participants.length, maxAvatars);
 
@@ -508,7 +336,7 @@ Future<void> paintAvatar(
   borderWidth ??= size * 0.05;
   Contact? contact = handle?.contact ?? (handle != null ? cs.getContact(handle.address) : null);
   if (contact?.avatar != null) {
-    Uint8List? contactAvatar = await clip(contact!.avatar ?? contact.avatar!, size: size.toInt(), circle: kIsDesktop || inGroup);
+    Uint8List? contactAvatar = await clip(contact!.avatar ?? contact.avatar!, size: size.toInt(), circle: inGroup);
     if (contactAvatar != null) {
       canvas.drawImage(await loadImage(contactAvatar), offset, Paint());
       return;
@@ -545,7 +373,7 @@ Future<void> paintAvatar(
 
   Offset _offset = Offset(dx + size * 0.5, dy + size * 0.5);
   double radius = size * 0.5;
-  if (kIsDesktop || inGroup) {
+  if (inGroup) {
     canvas.drawCircle(_offset, radius, paint);
   } else {
     canvas.drawRect(Rect.fromCenter(center: _offset, width: size, height: size), paint);

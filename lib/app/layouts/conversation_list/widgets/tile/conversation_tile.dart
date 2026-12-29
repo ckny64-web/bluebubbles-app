@@ -10,7 +10,6 @@ import 'package:bluebubbles/app/layouts/conversation_view/pages/conversation_vie
 import 'package:bluebubbles/app/components/avatars/contact_avatar_group_widget.dart';
 import 'package:bluebubbles/app/wrappers/theme_switcher.dart';
 import 'package:bluebubbles/app/wrappers/stateful_boilerplate.dart';
-import 'package:bluebubbles/database/database.dart';
 import 'package:bluebubbles/database/models.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:faker/faker.dart';
@@ -45,7 +44,7 @@ class ConversationTileController extends StatefulController {
   void onTap(BuildContext context) {
     if ((inSelectMode || listController.selectedChats.isNotEmpty) && onSelect != null) {
       onLongPress();
-    } else if ((!kIsDesktop && !kIsWeb) || cm.activeChat?.chat.guid != chat.guid) {
+    } else if (cm.activeChat?.chat.guid != chat.guid) {
       ns.pushAndRemoveUntil(
         context,
         ConversationView(
@@ -62,9 +61,7 @@ class ConversationTileController extends StatefulController {
   }
 
   Future<void> onSecondaryTap(BuildContext context, TapUpDetails details) async {
-    if (kIsWeb) {
-      (await html.document.onContextMenu.first).preventDefault();
-    }
+    (await html.document.onContextMenu.first).preventDefault();
     shouldPartialHighlight.value = true;
     await showConversationTileMenu(
       context,
@@ -108,7 +105,7 @@ class ConversationTile extends CustomStateful<ConversationTileController> {
         onSelect: onSelect,
         inSelectMode: inSelectMode,
         subtitle: subtitle,
-      ), tag: inSelectMode ? randomString(8) : chat.guid, permanent: kIsDesktop || kIsWeb)
+      ), tag: inSelectMode ? randomString(8) : chat.guid, permanent: true)
   );
 
   @override
@@ -129,14 +126,12 @@ class _ConversationTileState extends CustomState<ConversationTile, void, Convers
     // (it will be disposed when scrolled out of view)
     forceDelete = false;
 
-    if (kIsDesktop || kIsWeb) {
-      controller.shouldHighlight.value =
-          cm.activeChat?.chat.guid == controller.chat.guid;
-    }
+    controller.shouldHighlight.value =
+        cm.activeChat?.chat.guid == controller.chat.guid;
 
     eventDispatcher.stream.listen((event) {
       if (event.item1 == 'update-highlight' && mounted) {
-        if ((kIsDesktop || kIsWeb) && event.item2 == controller.chat.guid) {
+        if (event.item2 == controller.chat.guid) {
           controller.shouldHighlight.value = true;
         } else if (controller.shouldHighlight.value) {
           controller.shouldHighlight.value = false;
@@ -194,82 +189,32 @@ class _ChatTitleState extends CustomState<ChatTitle, void, ConversationTileContr
     cachedParticipants = controller.chat.handles;
     title = controller.chat.getTitle();
     // run query after render has completed
-    if (!kIsWeb) {
-      updateObx(() {
-        final titleQuery = Database.chats.query(Chat_.guid.equals(controller.chat.guid))
-            .watch();
-        sub = titleQuery.listen((Query<Chat> query) async {
-          final chat = controller.chat.id == null ? null : await runAsync(() {
-            return Database.chats.get(controller.chat.id!);
-          });
-          if (chat == null) return;
-          // check if we really need to update this widget
-          if (chat.displayName != cachedDisplayName
-              || chat.handles.length != cachedParticipants.length) {
-            final newTitle = chat.getTitle();
-            if (newTitle != title) {
-              setState(() {
-                title = newTitle;
-              });
-            }
+    sub = WebListeners.chatUpdate.listen((chat) {
+      if (chat.guid == controller.chat.guid) {
+        // check if we really need to update this widget
+        if (chat.displayName != cachedDisplayName
+            || chat.participants.length != cachedParticipants.length) {
+          final newTitle = chat.getTitle();
+          if (newTitle != title) {
+            setState(() {
+              title = newTitle;
+            });
           }
-          cachedDisplayName = chat.displayName;
-          cachedParticipants = chat.handles;
+        }
+        cachedDisplayName = chat.displayName;
+        cachedParticipants = chat.participants;
+      }
+    });
+    // contacts can finish loading after the chats do
+    contactsSub = eventDispatcher.stream.listen((event) {
+      if (event.item1 != 'update-contacts' || !mounted) return;
+      final newTitle = controller.chat.getTitle();
+      if (newTitle != title) {
+        setState(() {
+          title = newTitle;
         });
-      });
-      // listen for contacts update (if tile is active, we can update it)
-      eventDispatcher.stream.listen((event) {
-        if (event.item1 != 'update-contacts') return;
-        if (event.item2.isNotEmpty) {
-          bool changed = false;
-          for (Handle h in controller.chat.participants) {
-            if (event.item2.first.contains(h.contactRelation.targetId)) {
-              changed = true;
-              h.contactRelation.target = Database.contacts.get(h.contactRelation.targetId);
-            }
-            if (event.item2.last.contains(h.id)) {
-              changed = true;
-              h = Database.handles.get(h.id!)!;
-            }
-          }
-          if (changed) {
-            final newTitle = controller.chat.getTitle();
-            if (newTitle != title) {
-              setState(() {
-                title = newTitle;
-              });
-            }
-          }
-        }
-      });
-    } else {
-      sub = WebListeners.chatUpdate.listen((chat) {
-        if (chat.guid == controller.chat.guid) {
-          // check if we really need to update this widget
-          if (chat.displayName != cachedDisplayName
-              || chat.participants.length != cachedParticipants.length) {
-            final newTitle = chat.getTitle();
-            if (newTitle != title) {
-              setState(() {
-                title = newTitle;
-              });
-            }
-          }
-          cachedDisplayName = chat.displayName;
-          cachedParticipants = chat.participants;
-        }
-      });
-      // contacts can finish loading after the chats do
-      contactsSub = eventDispatcher.stream.listen((event) {
-        if (event.item1 != 'update-contacts' || !mounted) return;
-        final newTitle = controller.chat.getTitle();
-        if (newTitle != title) {
-          setState(() {
-            title = newTitle;
-          });
-        }
-      });
-    }
+      }
+    });
   }
 
   @override
@@ -335,79 +280,43 @@ class _ChatSubtitleState extends CustomState<ChatSubtitle, void, ConversationTil
         || controller.chat.latestMessage.dateRead != null;
     fakeText = faker.lorem.words(subtitle.split(" ").length).join(" ");
     // run query after render has completed
-    if (!kIsWeb) {
-      updateObx(() {
-        final latestMessageQuery = (Database.messages.query(Message_.dateDeleted.isNull())
-          ..link(Message_.chat, Chat_.guid.equals(controller.chat.guid))
-          ..order(Message_.dateCreated, flags: Order.descending))
-            .watch();
-
-        sub = latestMessageQuery.listen((Query<Message> query) async {
-          final message = await runAsync(() {
-            return query.findFirst();
+    // listen for contacts update (if tile is active, we can update it)
+    eventDispatcher.stream.listen((event) {
+      if (event.item1 != 'update-contacts' || !mounted) return;
+      if (!isNullOrEmpty(event.item2)) {
+        String newSubtitle = MessageHelper.getNotificationText(controller.chat.latestMessage);
+        if (newSubtitle != subtitle) {
+          setState(() {
+            subtitle = newSubtitle;
+            fakeText = faker.lorem.words(subtitle.split(" ").length).join(" ");
           });
-          isFromMe = message?.isFromMe ?? false;
-          isDelivered = controller.chat.isGroup || !isFromMe || message?.dateDelivered != null || message?.dateRead != null;
-          // check if we really need to update this widget
-          if (message != null && (message.guid != cachedLatestMessageGuid || message.dateEdited != cachedDateEdited)) {
-            message.handle = message.getHandle();
-            String newSubtitle = MessageHelper.getNotificationText(message);
-            if (newSubtitle != subtitle) {
-              setState(() {
-                subtitle = newSubtitle;
-                fakeText = faker.lorem.words(subtitle.split(" ").length).join(" ");
-              });
-            }
-          } else if (!controller.chat.isGroup
-              && message != null
-              && message.isFromMe!
-              && (message.dateDelivered != null || message.dateRead != null)) {
-            // update delivered status
-            setState(() {});
-          }
-          cachedLatestMessageGuid = message?.guid;
-          cachedDateEdited = message?.dateEdited;
-        });
-      });
-    } else {
-      // listen for contacts update (if tile is active, we can update it)
-      eventDispatcher.stream.listen((event) {
-        if (event.item1 != 'update-contacts' || !mounted) return;
-        if (!isNullOrEmpty(event.item2)) {
-          String newSubtitle = MessageHelper.getNotificationText(controller.chat.latestMessage);
+        }
+      }
+    });
+    sub = WebListeners.newMessage.listen((tuple) {
+      final message = tuple.item1;
+      if (tuple.item2?.guid == controller.chat.guid && (cachedDateCreated == null || message.dateCreated!.isAfter(cachedDateCreated!))) {
+        isFromMe = message.isFromMe ?? false;
+        isDelivered = controller.chat.isGroup || !isFromMe || message.dateDelivered != null || message.dateRead != null;
+        if (message.guid != cachedLatestMessageGuid || message.dateEdited != cachedDateEdited) {
+          String newSubtitle = MessageHelper.getNotificationText(message);
           if (newSubtitle != subtitle) {
             setState(() {
               subtitle = newSubtitle;
               fakeText = faker.lorem.words(subtitle.split(" ").length).join(" ");
             });
           }
+        } else if (!controller.chat.isGroup
+            && message.isFromMe!
+            && (message.dateDelivered != null || message.dateRead != null)) {
+          // update delivered status
+          setState(() {});
         }
-      });
-      sub = WebListeners.newMessage.listen((tuple) {
-        final message = tuple.item1;
-        if (tuple.item2?.guid == controller.chat.guid && (cachedDateCreated == null || message.dateCreated!.isAfter(cachedDateCreated!))) {
-          isFromMe = message.isFromMe ?? false;
-          isDelivered = controller.chat.isGroup || !isFromMe || message.dateDelivered != null || message.dateRead != null;
-          if (message.guid != cachedLatestMessageGuid || message.dateEdited != cachedDateEdited) {
-            String newSubtitle = MessageHelper.getNotificationText(message);
-            if (newSubtitle != subtitle) {
-              setState(() {
-                subtitle = newSubtitle;
-                fakeText = faker.lorem.words(subtitle.split(" ").length).join(" ");
-              });
-            }
-          } else if (!controller.chat.isGroup
-              && message.isFromMe!
-              && (message.dateDelivered != null || message.dateRead != null)) {
-            // update delivered status
-            setState(() {});
-          }
-          cachedDateCreated = message.dateCreated;
-          cachedLatestMessageGuid = message.guid;
-          cachedDateEdited = message.dateEdited;
-        }
-      });
-    }
+        cachedDateCreated = message.dateCreated;
+        cachedLatestMessageGuid = message.guid;
+        cachedDateEdited = message.dateEdited;
+      }
+    });
   }
 
   @override
@@ -420,8 +329,7 @@ class _ChatSubtitleState extends CustomState<ChatSubtitle, void, ConversationTil
   Widget build(BuildContext context) {
     return Obx(() {
       final hideContent = ss.settings.redactedMode.value && ss.settings.hideMessageContent.value;
-      final hideContacts = ss.settings.redactedMode.value && ss.settings.hideContactInfo.value;
-      String _subtitle = hideContent ? fakeText : hideContacts && !kIsWeb ? MessageHelper.getNotificationText(Message.findOne(guid: cachedLatestMessageGuid!)!) : subtitle;
+      String _subtitle = hideContent ? fakeText : subtitle;
 
       return RichText(
         text: TextSpan(

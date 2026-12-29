@@ -3,14 +3,12 @@ import 'dart:math';
 
 import 'package:bluebubbles/app/layouts/conversation_view/widgets/message/typing/typing_indicator.dart';
 import 'package:bluebubbles/helpers/helpers.dart';
-import 'package:bluebubbles/app/layouts/conversation_list/dialogs/conversation_peek_view.dart';
 import 'package:bluebubbles/app/layouts/conversation_list/pages/conversation_list.dart';
 import 'package:bluebubbles/app/layouts/conversation_list/widgets/tile/conversation_tile.dart';
 import 'package:bluebubbles/app/layouts/conversation_list/widgets/tile/pinned_tile_text_bubble.dart';
 import 'package:bluebubbles/app/layouts/conversation_view/widgets/message/reaction/reaction.dart';
 import 'package:bluebubbles/app/wrappers/stateful_boilerplate.dart';
 import 'package:bluebubbles/app/components/avatars/contact_avatar_group_widget.dart';
-import 'package:bluebubbles/database/database.dart';
 import 'package:bluebubbles/database/models.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:flutter/cupertino.dart';
@@ -49,13 +47,11 @@ class _PinnedConversationTileState extends CustomState<PinnedConversationTile, v
     // (it will be disposed when scrolled out of view)
     forceDelete = false;
 
-    if (kIsDesktop || kIsWeb) {
-      controller.shouldHighlight.value = cm.activeChat?.chat.guid == controller.chat.guid;
-    }
+    controller.shouldHighlight.value = cm.activeChat?.chat.guid == controller.chat.guid;
 
     eventDispatcher.stream.listen((event) {
       if (event.item1 == 'update-highlight' && mounted) {
-        if ((kIsDesktop || kIsWeb) && event.item2 == controller.chat.guid) {
+        if (event.item2 == controller.chat.guid) {
           controller.shouldHighlight.value = true;
         } else if (controller.shouldHighlight.value) {
           controller.shouldHighlight.value = false;
@@ -78,11 +74,6 @@ class _PinnedConversationTileState extends CustomState<PinnedConversationTile, v
             longPressPosition = details.globalPosition;
           },
           onTap: () => controller.onTap(context),
-          onLongPress: kIsDesktop || kIsWeb
-              ? null
-              : () async {
-                  await peekChat(context, controller.chat, longPressPosition ?? Offset.zero);
-                },
           onSecondaryTapUp: (details) => controller.onSecondaryTap(context, details),
           child: Obx(() {
             ns.listener.value;
@@ -110,7 +101,7 @@ class _PinnedConversationTileState extends CustomState<PinnedConversationTile, v
                 builder: (BuildContext context, BoxConstraints constraints) {
                   // Great math right here
                   final availableWidth = constraints.maxWidth;
-                  final colCount = kIsDesktop ? ss.settings.pinColumnsLandscape.value : ss.settings.pinColumnsPortrait.value;
+                  final colCount = ss.settings.pinColumnsPortrait.value;
                   final spaceBetween = (colCount - 1) * 30;
                   final maxWidth = max(((availableWidth - spaceBetween) / colCount).floorToDouble(), 0).toDouble();
 
@@ -278,47 +269,22 @@ class _ChatTitleState extends CustomState<ChatTitle, void, ConversationTileContr
     cachedParticipants = controller.chat.handles;
     title = controller.chat.getTitle();
     // run query after render has completed
-    if (!kIsWeb) {
-      updateObx(() {
-        final titleQuery = Database.chats.query(Chat_.guid.equals(controller.chat.guid)).watch();
-        sub = titleQuery.listen((Query<Chat> query) async {
-          final chat = controller.chat.id == null
-              ? null
-              : await runAsync(() {
-                  return Database.chats.get(controller.chat.id!);
-                });
-          if (chat == null) return;
-          // check if we really need to update this widget
-          if (chat.displayName != cachedDisplayName || chat.handles.length != cachedParticipants.length) {
-            final newTitle = chat.getTitle();
-            if (newTitle != title) {
-              setState(() {
-                title = newTitle;
-              });
-            }
+    sub = WebListeners.chatUpdate.listen((chat) {
+      if (chat.guid == controller.chat.guid) {
+        // check if we really need to update this widget
+        if (chat.displayName != cachedDisplayName
+            || chat.participants.length != cachedParticipants.length) {
+          final newTitle = chat.getTitle();
+          if (newTitle != title) {
+            setState(() {
+              title = newTitle;
+            });
           }
-          cachedDisplayName = chat.displayName;
-          cachedParticipants = chat.handles;
-        });
-      });
-    } else {
-      sub = WebListeners.chatUpdate.listen((chat) {
-        if (chat.guid == controller.chat.guid) {
-          // check if we really need to update this widget
-          if (chat.displayName != cachedDisplayName
-              || chat.participants.length != cachedParticipants.length) {
-            final newTitle = chat.getTitle();
-            if (newTitle != title) {
-              setState(() {
-                title = newTitle;
-              });
-            }
-          }
-          cachedDisplayName = chat.displayName;
-          cachedParticipants = chat.participants;
         }
-      });
-    }
+        cachedDisplayName = chat.displayName;
+        cachedParticipants = chat.participants;
+      }
+    });
   }
 
   @override

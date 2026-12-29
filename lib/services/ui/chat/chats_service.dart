@@ -1,19 +1,12 @@
 import 'dart:async';
 
-import 'package:app_links/app_links.dart';
-import 'package:bluebubbles/app/layouts/chat_creator/chat_creator.dart';
-import 'package:bluebubbles/helpers/backend/startup_tasks.dart';
 import 'package:bluebubbles/helpers/helpers.dart';
 import 'package:bluebubbles/database/models.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:bluebubbles/utils/logger/logger.dart';
 import 'package:collection/collection.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import 'package:get/get.dart' hide Response;
-import 'package:tuple/tuple.dart';
-import 'package:universal_io/io.dart';
-import 'package:bluebubbles/database/database.dart';
 
 ChatsService chats = Get.isRegistered<ChatsService>() ? Get.find<ChatsService>() : Get.put(ChatsService());
 
@@ -32,31 +25,10 @@ class ChatsService extends GetxService {
   @override
   void onInit() {
     super.onInit();
-    if (!kIsWeb) {
-      // watch for new chats
-      final countQuery = (Database.chats.query(Chat_.dateDeleted.isNull())..order(Chat_.id, flags: Order.descending))
-          .watch(triggerImmediately: true);
-      countSub = countQuery.listen((event) async {
-        if (!ss.settings.finishedSetup.value) return;
-        final newCount = event.count();
-        if (newCount > currentCount && currentCount != 0) {
-          final chat = event.findFirst()!;
-          if (chat.latestMessage.dateCreated!.millisecondsSinceEpoch == 0) {
-            // wait for the chat.addMessage to go through
-            await Future.delayed(const Duration(milliseconds: 500));
-            // refresh the latest message
-            chat.dbLatestMessage;
-          }
-          await addChat(chat);
-        }
-        currentCount = newCount;
-      });
-    } else {
-      countSub = WebListeners.newChat.listen((chat) async {
-        if (!ss.settings.finishedSetup.value) return;
-        await addChat(chat);
-      });
-    }
+    countSub = WebListeners.newChat.listen((chat) async {
+      if (!ss.settings.finishedSetup.value) return;
+      await addChat(chat);
+    });
   }
 
   Future<void> init({bool force = false}) async {
@@ -82,17 +54,11 @@ class ChatsService extends GetxService {
 
     for (int i = 0; i < batches; i++) {
       List<Chat> temp;
-      if (kIsWeb) {
-        temp = await cm.getChats(withLastMessage: true, limit: batchSize, offset: i * batchSize);
-      } else {
-        temp = await Chat.getChats(limit: batchSize, offset: i * batchSize);
-      }
+      temp = await cm.getChats(withLastMessage: true, limit: batchSize, offset: i * batchSize);
 
-      if (kIsWeb) {
-        webCachedHandles.addAll(temp.map((e) => e.participants).flattened.toList());
-        final ids = webCachedHandles.map((e) => e.address).toSet();
-        webCachedHandles.retainWhere((element) => ids.remove(element.address));
-      }
+      webCachedHandles.addAll(temp.map((e) => e.participants).flattened.toList());
+      final ids = webCachedHandles.map((e) => e.address).toSet();
+      webCachedHandles.retainWhere((element) => ids.remove(element.address));
 
       for (Chat c in temp) {
         cm.createChatController(c, active: cm.activeChat?.chat.guid == c.guid);
@@ -104,43 +70,7 @@ class ChatsService extends GetxService {
     }
     loadedAllChats.complete();
     Logger.info("Finished fetching chats (${chats.length}).", tag: "ChatBloc");
-    // update share targets
-    if (Platform.isAndroid) {
-      StartupTasks.waitForUI().then((_) async {
-        for (Chat c in chats.where((e) => !isNullOrEmpty(e.title)).take(4)) {
-          await mcs.invokeMethod("push-share-targets", {
-            "title": c.title,
-            "guid": c.guid,
-            "icon": await avatarAsBytes(chat: c, quality: 256),
-          });
-        }
-      });
-    }
 
-    if (kIsDesktop && Platform.isWindows) {
-      /* ----- IMESSAGE:// HANDLER ----- */
-      final _appLinks = AppLinks();
-      _appLinks.stringLinkStream.listen((String string) async {
-        if (!string.startsWith("imessage://")) return;
-        final uri = Uri.tryParse(string
-            .replaceFirst("imessage://", "imessage:")
-            .replaceFirst("&body=", "?body=")
-            .replaceFirst(RegExp(r'/$'), ''));
-        if (uri == null) return;
-
-        final address = uri.path;
-        final handle = Handle.findOne(addressAndService: Tuple2(address, "iMessage"));
-        ns.closeSettings(Get.context!);
-        await ns.pushAndRemoveUntil(
-          Get.context!,
-          ChatCreator(
-            initialSelected: [SelectedContact(displayName: handle?.displayName ?? address, address: address)],
-            initialText: uri.queryParameters['body'],
-          ),
-          (route) => route.isFirst,
-        );
-      });
-    }
   }
 
   @override

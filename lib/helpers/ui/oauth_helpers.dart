@@ -1,14 +1,9 @@
 import 'package:bluebubbles/helpers/helpers.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:bluebubbles/utils/logger/logger.dart';
-import 'package:desktop_webview_auth/desktop_webview_auth.dart';
-import 'package:desktop_webview_auth/google.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:universal_io/io.dart';
-import 'package:window_manager/window_manager.dart';
 
 Future<String?> googleOAuth(BuildContext context) async {
   String? token;
@@ -20,80 +15,52 @@ Future<String?> googleOAuth(BuildContext context) async {
   ];
 
   // android / web implementation
-  if (Platform.isAndroid || kIsWeb) {
-    // on web, show a dialog to make sure users allow scopes
-    if (kIsWeb) {
-      await showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (BuildContext context) {
-          return AlertDialog(
-            backgroundColor: context.theme.colorScheme.properSurface,
-            title: Text("Important Notice", style: context.theme.textTheme.titleLarge),
-            content: Text(
-              'Please make sure to allow BlueBubbles to see, edit, configure, and delete your Google Cloud data after signing in. BlueBubbles will only use this ability to find your server URL.',
-              style: context.theme.textTheme.bodyLarge,
-            ),
-            actions: <Widget>[
-              TextButton(
-                child: Text("OK", style: context.theme.textTheme.bodyLarge!.copyWith(color: context.theme.colorScheme.primary)),
-                onPressed: () {
-                  Navigator.of(context).pop();
-                },
-              ),
-            ],
-          );
-        },
+  // on web, show a dialog to make sure users allow scopes
+  await showDialog(
+    context: context,
+    barrierDismissible: false,
+    builder: (BuildContext context) {
+      return AlertDialog(
+        backgroundColor: context.theme.colorScheme.properSurface,
+        title: Text("Important Notice", style: context.theme.textTheme.titleLarge),
+        content: Text(
+          'Please make sure to allow BlueBubbles to see, edit, configure, and delete your Google Cloud data after signing in. BlueBubbles will only use this ability to find your server URL.',
+          style: context.theme.textTheme.bodyLarge,
+        ),
+        actions: <Widget>[
+          TextButton(
+            child: Text("OK", style: context.theme.textTheme.bodyLarge!.copyWith(color: context.theme.colorScheme.primary)),
+            onPressed: () {
+              Navigator.of(context).pop();
+            },
+          ),
+        ],
       );
-    }
+    },
+  );
 
-    // initialize gsi
-    final gsi = GoogleSignIn.instance;
-    await gsi.initialize(clientId: fdb.getClientId());
-    GoogleSignInAccount? account = await gsi.attemptLightweightAuthentication();
-    if (account == null) {
-      try {
-        // sign out then sign in
-        await gsi.signOut();
-        account = await gsi.authenticate(scopeHint: defaultScopes);
-        // get access token
-        final auth = account.authentication;
-        token = auth.idToken;
-        // error if token is not present
-        if (token == null) {
-          throw Exception("No access token!");
-        }
-      } catch (e, stack) {
-        Logger.error("Failed to sign in with Google (Android/Web)", error: e, trace: stack);
-        return null;
-      }
-    }
-    // desktop implementation
-  } else {
-    final args = GoogleSignInArgs(
-      clientId: fdb.getClientId()!,
-      redirectUri: 'http://localhost:8641/oauth/callback',
-      scope: defaultScopes.join(' '),
-    );
+  // initialize gsi
+  final gsi = GoogleSignIn.instance;
+  await gsi.initialize(clientId: fdb.getClientId());
+  GoogleSignInAccount? account = await gsi.attemptLightweightAuthentication();
+  if (account == null) {
     try {
-      final width = ss.prefs.getDouble('window-width')?.toInt();
-      final height = ss.prefs.getDouble('window-height')?.toInt();
-      final result = await DesktopWebviewAuth.signIn(
-        args,
-        width: width != null ? (width * 0.9).ceil() : null,
-        height: height != null ? (height * 0.9).ceil() : null,
-      );
-      Future.delayed(const Duration(milliseconds: 500), () async => await windowManager.show());
-      token = result?.accessToken;
+      // sign out then sign in
+      await gsi.signOut();
+      account = await gsi.authenticate(scopeHint: defaultScopes);
+      // get access token
+      final auth = account.authentication;
+      token = auth.idToken;
       // error if token is not present
       if (token == null) {
         throw Exception("No access token!");
       }
     } catch (e, stack) {
-      Logger.error("Failed to sign in with Google (Desktop)", error: e, trace: stack);
+      Logger.error("Failed to sign in with Google (Android/Web)", error: e, trace: stack);
       return null;
     }
   }
+  // desktop implementation
   return token;
 }
 

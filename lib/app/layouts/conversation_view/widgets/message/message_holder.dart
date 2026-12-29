@@ -24,7 +24,6 @@ import 'package:bluebubbles/database/models.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -374,9 +373,7 @@ class _MessageHolderState extends CustomState<MessageHolder, void, MessageWidget
                                                       widget.cvController.selected.add(message);
                                                     }
                                                   }
-                                                : kIsDesktop || kIsWeb || iOS || material
-                                                    ? () => tapped.value = !tapped.value
-                                                    : null,
+                                                : () => tapped.value = !tapped.value,
                                             child: IgnorePointer(
                                               ignoring: widget.cvController.inSelectMode.value,
                                               child: Container(
@@ -573,11 +570,9 @@ class _MessageHolderState extends CustomState<MessageHolder, void, MessageWidget
                                                                                                 keyboardType: TextInputType.multiline,
                                                                                                 maxLines: 14,
                                                                                                 minLines: 1,
-                                                                                                autofocus: !(kIsDesktop || kIsWeb),
+                                                                                                autofocus: false,
                                                                                                 enableIMEPersonalizedLearning: !ss.settings.incognitoKeyboard.value,
-                                                                                                textInputAction: ss.settings.sendWithReturn.value && !kIsWeb && !kIsDesktop
-                                                                                                    ? TextInputAction.send
-                                                                                                    : TextInputAction.newline,
+                                                                                                textInputAction: TextInputAction.newline,
                                                                                                 cursorColor: context.theme.extension<BubbleText>()!.bubbleText.color,
                                                                                                 cursorHeight:
                                                                                                     context.theme.extension<BubbleText>()!.bubbleText.fontSize! * 1.25 * (message.isBigEmoji ? 3 : 1),
@@ -775,7 +770,6 @@ class _MessageHolderState extends CustomState<MessageHolder, void, MessageWidget
                                     Attachment.delete(a.guid!);
                                     a.bytes = await File(a.path).readAsBytes();
                                   }
-                                  await notif.clearFailedToSend(chat.id!);
                                   // Re-send
                                   message.id = null;
                                   message.error = 0;
@@ -803,7 +797,6 @@ class _MessageHolderState extends CustomState<MessageHolder, void, MessageWidget
                                   Message.delete(message.guid!);
                                   // Remove the message from the Bloc
                                   service.removeMessage(message);
-                                  await notif.clearFailedToSend(chat.id!);
                                   // Get the "new" latest info
                                   List<Message> latest = Chat.getMessages(chat, limit: 1);
                                   chat.latestMessage = latest.first;
@@ -814,7 +807,6 @@ class _MessageHolderState extends CustomState<MessageHolder, void, MessageWidget
                                 child: Text("Cancel", style: context.theme.textTheme.bodyLarge!.copyWith(color: Get.context!.theme.colorScheme.primary)),
                                 onPressed: () async {
                                   Navigator.of(context).pop();
-                                  await notif.clearFailedToSend(chat.id!);
                                 },
                               )
                             ],

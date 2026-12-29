@@ -4,7 +4,6 @@ import 'package:bluebubbles/helpers/helpers.dart';
 import 'package:bluebubbles/database/models.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:bluebubbles/utils/logger/logger.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -52,9 +51,7 @@ class _MessagePopupHolderState extends OptimizedState<MessagePopupHolder> {
       widget.cvController.selected.add(message);
     }
 
-    if (kIsDesktop || kIsWeb) {
-      widget.cvController.showingOverlays = true;
-    }
+    widget.cvController.showingOverlays = true;
     final result = await Navigator.push(
       iOS ? Get.context! : context,
       PageRouteBuilder(
@@ -97,15 +94,13 @@ class _MessagePopupHolderState extends OptimizedState<MessagePopupHolder> {
     if (result != false) {
       widget.cvController.selected.clear();
     }
-    if (kIsDesktop || kIsWeb) {
-      widget.cvController.showingOverlays = false;
-      if (widget.cvController.editing.isEmpty) {
-        widget.cvController.focusNode.requestFocus();
-      } else {
-        // This delay is necessary because there is a second instance of the focus node in the popup which gets focused otherwise
-        // The autofocus doesn't seem to work on desktop
-        Future.delayed(const Duration(milliseconds: 500), () => widget.cvController.editing.last.item3.focusNode?.requestFocus());
-      }
+    widget.cvController.showingOverlays = false;
+    if (widget.cvController.editing.isEmpty) {
+      widget.cvController.focusNode.requestFocus();
+    } else {
+      // This delay is necessary because there is a second instance of the focus node in the popup which gets focused otherwise
+      // The autofocus doesn't seem to work on desktop
+      Future.delayed(const Duration(milliseconds: 500), () => widget.cvController.editing.last.item3.focusNode?.requestFocus());
     }
   }
 
@@ -148,10 +143,7 @@ class _MessagePopupHolderState extends OptimizedState<MessagePopupHolder> {
         ? () => sendTapback(null, widget.part.part)
         : () => openPopup(),
       onSecondaryTapUp: widget.isEditing ? null : (details) async {
-        if (!kIsWeb && !kIsDesktop) return;
-        if (kIsWeb) {
-          (await html.document.onContextMenu.first).preventDefault();
-        }
+        (await html.document.onContextMenu.first).preventDefault();
         openPopup();
       },
       child: widget.child,

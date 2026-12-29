@@ -19,7 +19,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart' hide Response;
 import 'package:permission_handler/permission_handler.dart';
-import 'package:universal_io/io.dart';
 
 class ServerCredentials extends StatefulWidget {
   @override
@@ -48,9 +47,7 @@ class _ServerCredentialsState extends OptimizedState<ServerCredentials> {
     Size buttonSize = Size(context.width * 2 / 3, 36);
     return SetupPageTemplate(
       title: "Server Connection",
-      subtitle: kIsWeb || kIsDesktop
-          ? "Enter your server URL and password to access your messages."
-          : "We've created a QR code on your server that you can scan with your phone for easy setup.\nAlternatively, you can manually input your URL and password.",
+      subtitle: "Enter your server URL and password to access your messages.",
       contentWrapper: (child) => AnimatedSize(
         duration: const Duration(milliseconds: 200),
         child: !showLoginButtons && context.isPhone ? const SizedBox.shrink() : child,
@@ -243,7 +240,7 @@ class _ServerCredentialsState extends OptimizedState<ServerCredentials> {
               ),
             ),
           if (token != null) const SizedBox(height: 10),
-          if (googleName == null && showLoginButtons && !isSnap)
+          if (googleName == null && showLoginButtons)
             Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
@@ -295,45 +292,7 @@ class _ServerCredentialsState extends OptimizedState<ServerCredentials> {
                 ),
               ),
             ),
-          if (googleName == null && showLoginButtons && !isSnap) const SizedBox(height: 10),
-          if (googleName == null && !kIsWeb && !kIsDesktop && showLoginButtons)
-            Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
-                gradient: LinearGradient(
-                  begin: AlignmentDirectional.topStart,
-                  colors: [HexColor('2772C3'), HexColor('5CA7F8').darkenPercent(5)],
-                ),
-              ),
-              height: 40,
-              child: ElevatedButton(
-                style: ButtonStyle(
-                  shape: WidgetStateProperty.all<RoundedRectangleBorder>(
-                    RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20.0),
-                    ),
-                  ),
-                  backgroundColor: WidgetStateProperty.all(Colors.transparent),
-                  shadowColor: WidgetStateProperty.all(Colors.transparent),
-                  maximumSize: WidgetStateProperty.all(buttonSize),
-                  minimumSize: WidgetStateProperty.all(buttonSize),
-                ),
-                onPressed: scanQRCode,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(CupertinoIcons.camera, color: Colors.white, size: 20),
-                    const SizedBox(width: 10),
-                    Padding(
-                      padding: const EdgeInsets.only(right: 0.0, left: 5.0),
-                      child: Text("Scan QR Code",
-                          style: context.theme.textTheme.bodyLarge!.apply(fontSizeFactor: 1.1, color: Colors.white)),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          if (googleName == null && !kIsWeb && !kIsDesktop && showLoginButtons) const SizedBox(height: 10),
+          if (googleName == null && showLoginButtons) const SizedBox(height: 10),
           if (googleName == null)
             Container(
               decoration: BoxDecoration(
@@ -544,9 +503,7 @@ class _ServerCredentialsState extends OptimizedState<ServerCredentials> {
   }
 
   void goToNextPage() {
-    if (kIsWeb) {
-      setup.startSetup(25, true, false);
-    }
+    setup.startSetup(25, true, false);
 
     if (controller.currentPage == controller.pageOfNoReturn) {
       controller.pageController.nextPage(
@@ -613,7 +570,7 @@ class _ServerCredentialsState extends OptimizedState<ServerCredentials> {
     if (url.endsWith("/")) {
       url = url.substring(0, url.length - 1);
     }
-    if (kIsWeb && url.startsWith("http://")) {
+    if (url.startsWith("http://")) {
       controller.updateConnectError("HTTP URLs are not supported on Web! You must use an HTTPS URL.");
       return;
     }

@@ -11,7 +11,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:mime_type/mime_type.dart';
-import 'package:universal_io/io.dart';
 
 class PickedAttachment extends StatefulWidget {
   PickedAttachment({
@@ -42,14 +41,7 @@ class _PickedAttachmentState extends OptimizedState<PickedAttachment> with Autom
   Future<void> load() async {
     final file = widget.data;
     final mimeType = mime(widget.data.name) ?? "";
-    if (mimeType.startsWith("video/") && Platform.isAndroid) {
-      try {
-        image = await as.getVideoThumbnail(file.path!, useCachedFile: false);
-      } catch (ex) {
-        image = fs.noVideoPreviewIcon;
-      }
-      setState(() {});
-    } else if (mimeType == "image/heic"
+    if (mimeType == "image/heic"
         || mimeType == "image/heif"
         || mimeType == "image/tif"
         || mimeType == "image/tiff") {

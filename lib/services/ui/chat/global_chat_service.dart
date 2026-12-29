@@ -1,6 +1,5 @@
 import 'package:bluebubbles/database/models.dart';
 import 'package:bluebubbles/services/services.dart';
-import 'package:collection/collection.dart';
 import 'package:get/get.dart';
 
 // ignore: library_private_types_in_public_api, non_constant_identifier_names

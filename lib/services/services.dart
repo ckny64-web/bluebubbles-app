@@ -1,7 +1,5 @@
 export 'backend/filesystem/filesystem_service.dart';
-export 'backend/java_dart_interop/background_isolate.dart';
 export 'backend/java_dart_interop/intents_service.dart';
-export 'backend/java_dart_interop/method_channel_service.dart';
 export 'backend/lifecycle/lifecycle_service.dart';
 export 'backend/notifications/notifications_service.dart';
 export 'backend/queue/incoming_queue.dart';
@@ -34,4 +32,3 @@ export 'ui/navigator/navigator_service.dart';
 export 'ui/theme/themes_service.dart';
 export 'ui/attachments_service.dart';
 export 'ui/contact_service.dart';
-export 'ui/unifiedpush.dart';

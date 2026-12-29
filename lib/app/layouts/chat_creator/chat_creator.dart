@@ -19,7 +19,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_acrylic/window_effect.dart';
 import 'package:get/get.dart' hide Response;
 import 'package:slugify/slugify.dart';
 import 'package:tuple/tuple.dart';
@@ -125,11 +124,6 @@ class ChatCreatorState extends OptimizedState<ChatCreator> {
     });
 
     updateObx(() {
-      if (widget.initialAttachments.isEmpty && !kIsWeb) {
-        final query = (Database.contacts.query()..order(Contact_.displayName)).build();
-        contacts = query.find().toSet().toList();
-        filteredContacts = List<Contact>.from(contacts);
-      }
       if (chats.loadedAllChats.isCompleted) {
         existingChats = chats.chats;
         filteredChats = List<Chat>.from(existingChats.where((e) => e.isIMessage));
@@ -196,11 +190,7 @@ class ChatCreatorState extends OptimizedState<ChatCreator> {
     if (selectedContacts.length == 1) {
       final address = selectedContacts.first.address;
       try {
-        if (kIsWeb) {
-          existingChat = await Chat.findOneWeb(chatIdentifier: slugify(address, delimiter: ''));
-        } else {
-          existingChat = Chat.findOne(chatIdentifier: slugify(address, delimiter: ''));
-        }
+        existingChat = await Chat.findOneWeb(chatIdentifier: slugify(address, delimiter: ''));
       } catch (_) {}
     }
     // match each selected contact to a participant in a chat
@@ -295,16 +285,14 @@ class ChatCreatorState extends OptimizedState<ChatCreator> {
         statusBarIconBrightness: context.theme.colorScheme.brightness.opposite,
       ),
       child: Scaffold(
-        backgroundColor: ss.settings.windowEffect.value != WindowEffect.disabled
-            ? Colors.transparent
-            : context.theme.colorScheme.background,
+        backgroundColor: context.theme.colorScheme.background,
         appBar: PreferredSize(
-          preferredSize: Size(ns.width(context), kIsDesktop ? 90 : 50),
+          preferredSize: Size(ns.width(context), 50),
           child: AppBar(
             systemOverlayStyle: context.theme.colorScheme.brightness == Brightness.dark
                 ? SystemUiOverlayStyle.light
                 : SystemUiOverlayStyle.dark,
-            toolbarHeight: kIsDesktop ? 90 : 50,
+            toolbarHeight: 50,
             elevation: 0,
             scrolledUnderElevation: 3,
             surfaceTintColor: context.theme.colorScheme.primary,
@@ -459,7 +447,7 @@ class ChatCreatorState extends OptimizedState<ChatCreator> {
                                   maxLines: 1,
                                   selectionControls:
                                       iOS ? cupertinoTextSelectionControls : materialTextSelectionControls,
-                                  autofocus: kIsWeb || kIsDesktop,
+                                  autofocus: true,
                                   enableIMEPersonalizedLearning: !ss.settings.incognitoKeyboard.value,
                                   textInputAction: TextInputAction.done,
                                   cursorColor: context.theme.colorScheme.primary,

@@ -4,7 +4,6 @@ import 'dart:ui';
 
 import 'package:bluebubbles/app/components/custom_text_editing_controllers.dart';
 import 'package:bluebubbles/app/layouts/chat_creator/chat_creator.dart';
-import 'package:bluebubbles/app/layouts/conversation_details/dialogs/timeframe_picker.dart';
 import 'package:bluebubbles/app/layouts/conversation_view/widgets/message/attachment/attachment_holder.dart';
 import 'package:bluebubbles/app/layouts/conversation_view/widgets/message/interactive/embedded_media.dart';
 import 'package:bluebubbles/app/layouts/conversation_view/widgets/message/popup/details_menu_action.dart';
@@ -27,13 +26,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' hide BackButton;
 import 'package:bluebubbles/database/models.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_acrylic/flutter_acrylic.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:pasteboard/pasteboard.dart';
 import 'package:path/path.dart' hide context;
-import 'package:permission_handler/permission_handler.dart';
 import 'package:sprung/sprung.dart';
 import 'package:tuple/tuple.dart';
 import 'package:url_launcher/url_launcher_string.dart';
@@ -73,7 +70,7 @@ class _MessagePopupState extends OptimizedState<MessagePopup> with SingleTickerP
     duration: const Duration(milliseconds: 150),
     animationBehavior: AnimationBehavior.preserve,
   );
-  final double itemHeight = kIsDesktop || kIsWeb ? 56 : 48;
+  final double itemHeight = 56;
 
   List<Message> reactions = [];
   late double messageOffset = Get.height - widget.childPosition.dy - widget.size.height;
@@ -154,11 +151,7 @@ class _MessagePopupState extends OptimizedState<MessagePopup> with SingleTickerP
   void popDetails({bool returnVal = true}) {
     bool dialogOpen = Get.isDialogOpen ?? false;
     if (dialogOpen) {
-      if (kIsWeb) {
-        Get.back();
-      } else {
-        Navigator.of(context).pop();
-      }
+      Get.back();
     }
     Navigator.of(context).pop(returnVal);
   }
@@ -192,9 +185,7 @@ class _MessagePopupState extends OptimizedState<MessagePopup> with SingleTickerP
         child: TitleBarWrapper(
             child: Scaffold(
                 extendBodyBehindAppBar: true,
-                backgroundColor: kIsDesktop && iOS && ss.settings.windowEffect.value != WindowEffect.disabled
-                    ? context.theme.colorScheme.properSurface.withValues(alpha: 0.6)
-                    : Colors.transparent,
+                backgroundColor: Colors.transparent,
                 appBar: iOS
                     ? null
                     : AppBar(
@@ -203,9 +194,9 @@ class _MessagePopupState extends OptimizedState<MessagePopup> with SingleTickerP
                             context.theme.colorScheme.brightness == Brightness.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
                         automaticallyImplyLeading: false,
                         leadingWidth: 40,
-                        toolbarHeight: kIsDesktop ? 80 : null,
+                        toolbarHeight: null,
                         leading: Padding(
-                          padding: EdgeInsets.only(top: kIsDesktop ? 20 : 0, left: 10.0),
+                          padding: EdgeInsets.only(top: 0, left: 10.0),
                           child: BackButton(
                             color: context.theme.colorScheme.onBackground,
                             onPressed: () {
@@ -226,8 +217,8 @@ class _MessagePopupState extends OptimizedState<MessagePopup> with SingleTickerP
                               ? Container(color: context.theme.colorScheme.background.withValues(alpha: 0.8))
                               : BackdropFilter(
                                   filter: ImageFilter.blur(
-                                      sigmaX: kIsDesktop && ss.settings.windowEffect.value != WindowEffect.disabled ? 10 : 30,
-                                      sigmaY: kIsDesktop && ss.settings.windowEffect.value != WindowEffect.disabled ? 10 : 30),
+                                      sigmaX: 30,
+                                      sigmaY: 30),
                                   child: Container(
                                     color: context.theme.colorScheme.properSurface.withValues(alpha: 0.3),
                                   ),
@@ -455,7 +446,7 @@ class _MessagePopupState extends OptimizedState<MessagePopup> with SingleTickerP
 
   void openLink() {
     String? url = part.url;
-    mcs.invokeMethod("open-browser", {"link": url ?? part.text});
+    if (url != null) launchUrlString(url);
     popDetails();
   }
 
@@ -565,7 +556,7 @@ class _MessagePopupState extends OptimizedState<MessagePopup> with SingleTickerP
       for (Attachment? element in toDownload) {
         attachmentObs.value = element;
         final response = await http.downloadAttachment(element!.guid!,
-            original: true, onReceiveProgress: (count, total) => progress.value = kIsWeb ? (count / total) : (count / element.totalBytes!));
+            original: true, onReceiveProgress: (count, total) => progress.value = (count / total));
         final file = PlatformFile(
           name: element.transferName!,
           size: response.data.length,
@@ -670,12 +661,6 @@ class _MessagePopupState extends OptimizedState<MessagePopup> with SingleTickerP
     );
   }
 
-  void createContact() async {
-    popDetails();
-    await mcs
-        .invokeMethod("open-contact-form", {'address': message.handle!.address, 'address_type': message.handle!.address.isEmail ? 'email' : 'phone'});
-  }
-
   void showThread() {
     popDetails();
     if (message.threadOriginatorGuid != null) {
@@ -741,37 +726,10 @@ class _MessagePopupState extends OptimizedState<MessagePopup> with SingleTickerP
   }
 
   void share() {
-    if (part.attachments.isNotEmpty && !message.isLegacyUrlPreview && !kIsWeb && !kIsDesktop) {
-      Share.files(part.attachments.map((a) => a.path).nonNulls.toList());
-    } else if (part.text!.isNotEmpty) {
+    if (part.text!.isNotEmpty) {
       Share.text(part.text!);
     }
     popDetails();
-  }
-
-  Future<void> remindLater() async {
-    if (Platform.isAndroid) {
-      bool denied = await Permission.scheduleExactAlarm.isDenied;
-      bool permanentlyDenied = await Permission.scheduleExactAlarm.isPermanentlyDenied;
-      if (denied && !permanentlyDenied) {
-        await Permission.scheduleExactAlarm.request();
-      } else if (permanentlyDenied) {
-        showSnackbar("Error", "You must enable the manage alarm permission to use this feature");
-        return;
-      }
-    }
-
-    final finalDate = await showTimeframePicker("Select Reminder Time", context,
-        presetsAhead: true, additionalTimeframes: {"3 Hours": 3, "6 Hours": 6}, useTodayYesterday: true);
-    if (finalDate != null) {
-      if (!finalDate.isAfter(DateTime.now().toLocal())) {
-        showSnackbar("Error", "Select a date in the future");
-        return;
-      }
-      await notif.createReminder(chat, message, finalDate);
-      popDetails();
-      showSnackbar("Notice", "Scheduled reminder for ${buildDate(finalDate)}");
-    }
   }
 
   void unsend() async {
@@ -785,7 +743,7 @@ class _MessagePopupState extends OptimizedState<MessagePopup> with SingleTickerP
 
   void edit() {
     popDetails();
-    final FocusNode? node = kIsDesktop || kIsWeb ? FocusNode() : null;
+    final FocusNode? node = FocusNode();
     cvController.editing.add(Tuple3(message, part, SpellCheckTextEditingController(text: part.text!, focusNode: node)));
   }
 
@@ -870,12 +828,7 @@ class _MessagePopupState extends OptimizedState<MessagePopup> with SingleTickerP
             onTap: download,
             action: DetailsMenuAction.Save,
           ),
-        if ((part.text?.hasUrl ?? false) && !kIsWeb && !kIsDesktop && !ls.isBubble)
-          DetailsMenuActionWidget(
-            onTap: openLink,
-            action: DetailsMenuAction.OpenInBrowser,
-          ),
-        if (showDownload && kIsWeb && part.attachments.firstOrNull?.webUrl != null)
+        if (showDownload && part.attachments.firstOrNull?.webUrl != null)
           DetailsMenuActionWidget(
             onTap: openAttachmentWeb,
             action: DetailsMenuAction.OpenInNewTab,
@@ -884,11 +837,6 @@ class _MessagePopupState extends OptimizedState<MessagePopup> with SingleTickerP
           DetailsMenuActionWidget(
             onTap: copyText,
             action: DetailsMenuAction.CopyText,
-          ),
-        if (showDownload && kIsDesktop)
-          DetailsMenuActionWidget(
-            onTap: copyAttachment,
-            action: DetailsMenuAction.CopyAttachment,
           ),
         if (showDownload &&
             supportsOriginalDownload &&
@@ -909,7 +857,7 @@ class _MessagePopupState extends OptimizedState<MessagePopup> with SingleTickerP
             onTap: downloadLivePhoto,
             action: DetailsMenuAction.SaveLivePhoto,
           ),
-        if (chat.isGroup && !message.isFromMe! && dmChat != null && !ls.isBubble)
+        if (chat.isGroup && !message.isFromMe! && dmChat != null)
           DetailsMenuActionWidget(
             onTap: openDm,
             action: DetailsMenuAction.OpenDirectMessage,
@@ -919,25 +867,10 @@ class _MessagePopupState extends OptimizedState<MessagePopup> with SingleTickerP
             onTap: showThread,
             action: DetailsMenuAction.ViewThread,
           ),
-        if ((part.attachments.isNotEmpty && !kIsWeb && !(kIsDesktop && Platform.isLinux)) || (!kIsWeb && !(kIsDesktop && Platform.isLinux) && !isNullOrEmpty(part.text)))
-          DetailsMenuActionWidget(
-            onTap: share,
-            action: DetailsMenuAction.Share,
-          ),
         if (showDownload)
           DetailsMenuActionWidget(
             onTap: redownload,
             action: DetailsMenuAction.ReDownloadFromServer,
-          ),
-        if (!kIsWeb && !kIsDesktop)
-          DetailsMenuActionWidget(
-            onTap: remindLater,
-            action: DetailsMenuAction.RemindLater,
-          ),
-        if (!kIsWeb && !kIsDesktop && !message.isFromMe! && message.handle != null && message.handle!.contact == null)
-          DetailsMenuActionWidget(
-            onTap: createContact,
-            action: DetailsMenuAction.CreateContact,
           ),
         if (ss.isMinVenturaSync && message.isFromMe! && !message.guid!.startsWith("temp") && ss.serverDetailsSync().item4 >= 148)
           DetailsMenuActionWidget(
@@ -955,17 +888,17 @@ class _MessagePopupState extends OptimizedState<MessagePopup> with SingleTickerP
             shouldDisableBtn: !canEdit,
             action: DetailsMenuAction.Edit,
           ),
-        if (!ls.isBubble && !message.isInteractive)
+        if (!message.isInteractive)
           DetailsMenuActionWidget(
             onTap: forward,
             action: DetailsMenuAction.Forward,
           ),
-        if (chat.isGroup && !message.isFromMe! && dmChat == null && !ls.isBubble)
+        if (chat.isGroup && !message.isFromMe! && dmChat == null)
           DetailsMenuActionWidget(
             onTap: newConvo,
             action: DetailsMenuAction.StartConversation,
           ),
-        if (!isNullOrEmptyString(part.fullText) && (kIsDesktop || kIsWeb))
+        if (!isNullOrEmptyString(part.fullText))
           DetailsMenuActionWidget(
             onTap: copySelection,
             action: DetailsMenuAction.CopySelection,
@@ -1050,7 +983,7 @@ class _MessagePopupState extends OptimizedState<MessagePopup> with SingleTickerP
   
         Color color = isDisabled ? context.theme.colorScheme.properOnSurface.withValues(alpha: 0.5) : context.theme.colorScheme.properOnSurface;
         return Padding(
-          padding: EdgeInsets.only(top: kIsDesktop ? 20 : 0),
+          padding: EdgeInsets.only(top: 0),
           child: IconButton(
             icon: Icon(action.nonIosIcon, color: color),
             onPressed: isDisabled ? null : action.onTap,
@@ -1059,7 +992,7 @@ class _MessagePopupState extends OptimizedState<MessagePopup> with SingleTickerP
         );
       }),
       Padding(
-        padding: EdgeInsets.only(top: kIsDesktop ? 20 : 0),
+        padding: EdgeInsets.only(top: 0),
         child: PopupMenuButton<int>(
           color: context.theme.colorScheme.properSurface,
           shape: ss.settings.skin.value != Skins.Material ? const RoundedRectangleBorder(

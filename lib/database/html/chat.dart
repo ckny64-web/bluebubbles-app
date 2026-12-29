@@ -8,7 +8,6 @@ import 'package:bluebubbles/database/html/message.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:collection/collection.dart';
 import 'package:faker/faker.dart' hide Image;
-import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 
 String getFullChatTitle(Chat _chat) {
@@ -323,7 +322,7 @@ class Chat {
 
     // If the message was saved correctly, update this chat's latestMessage info,
     // but only if the incoming message's date is newer
-    if ((newMessage?.id != null || kIsWeb) && checkForMessageText) {
+    if (checkForMessageText) {
       isNewer = message.dateCreated!.isAfter(latest.dateCreated!)
           || (message.guid != latest.guid && message.dateCreated == latest.dateCreated);
       if (isNewer) {

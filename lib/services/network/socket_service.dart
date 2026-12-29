@@ -8,7 +8,6 @@ import 'package:bluebubbles/utils/logger/logger.dart';
 import 'package:bluebubbles/helpers/helpers.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:internet_connection_checker_plus/internet_connection_checker_plus.dart';
 import 'package:socket_io_client/socket_io_client.dart';
@@ -42,16 +41,14 @@ class SocketService extends GetxService {
     Logger.debug("Initializing socket service...");
     startSocket();
 
-    if (!kIsDesktop || !Platform.isWindows) {
-      Connectivity().onConnectivityChanged.listen((event) {
-        if (!event.contains(ConnectivityResult.wifi) &&
-            !event.contains(ConnectivityResult.ethernet) &&
-            http.originOverride != null) {
-          Logger.info("Detected switch off wifi, removing localhost address...");
-          http.originOverride = null;
-        }
-      });
-    }
+    Connectivity().onConnectivityChanged.listen((event) {
+      if (!event.contains(ConnectivityResult.wifi) &&
+          !event.contains(ConnectivityResult.ethernet) &&
+          http.originOverride != null) {
+        Logger.info("Detected switch off wifi, removing localhost address...");
+        http.originOverride = null;
+      }
+    });
 
     Logger.debug("Initialized socket service");
   }
@@ -88,13 +85,11 @@ class SocketService extends GetxService {
 
     // custom events
     // only listen to these events from socket on web/desktop (FCM handles on Android)
-    if (kIsWeb || kIsDesktop) {
-      socket.on("group-name-change", (data) => ah.handleEvent("group-name-change", data, 'DartSocket'));
-      socket.on("participant-removed", (data) => ah.handleEvent("participant-removed", data, 'DartSocket'));
-      socket.on("participant-added", (data) => ah.handleEvent("participant-added", data, 'DartSocket'));
-      socket.on("participant-left", (data) => ah.handleEvent("participant-left", data, 'DartSocket'));
-      socket.on("incoming-facetime", (data) => ah.handleEvent("incoming-facetime", jsonDecode(data), 'DartSocket'));
-    }
+    socket.on("group-name-change", (data) => ah.handleEvent("group-name-change", data, 'DartSocket'));
+    socket.on("participant-removed", (data) => ah.handleEvent("participant-removed", data, 'DartSocket'));
+    socket.on("participant-added", (data) => ah.handleEvent("participant-added", data, 'DartSocket'));
+    socket.on("participant-left", (data) => ah.handleEvent("participant-left", data, 'DartSocket'));
+    socket.on("incoming-facetime", (data) => ah.handleEvent("incoming-facetime", jsonDecode(data), 'DartSocket'));
 
     socket.on("ft-call-status-changed", (data) => ah.handleEvent("ft-call-status-changed", data, 'DartSocket'));
     socket.on("new-message", (data) => ah.handleEvent("new-message", data, 'DartSocket'));
@@ -105,25 +100,6 @@ class SocketService extends GetxService {
 
     socket.connect();
 
-    if (kIsDesktop && Platform.isWindows) {
-      internetConnection = InternetConnection.createInstance(
-        customCheckOptions: [
-          InternetCheckOption(
-            uri: Uri.parse(serverAddress),
-            timeout: Duration(milliseconds: ss.settings.apiTimeout.value),
-            responseStatusFn: (_) => true,
-          ),
-        ],
-        useDefaultOptions: false,
-      );
-
-      internetConnectionListener = internetConnection!.onStatusChange.listen((InternetStatus status) {
-        Logger.info("Internet status changed: $status");
-        if (status == InternetStatus.disconnected) {
-            handleStatusUpdate(SocketState.error, null);
-        }
-      });
-    }
   }
 
   void disconnect() {

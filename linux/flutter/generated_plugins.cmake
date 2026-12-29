@@ -3,33 +3,20 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
-  bitsdojo_window_linux
-  desktop_webview_auth
   dynamic_color
   emoji_picker_flutter
   file_selector_linux
-  flutter_acrylic
-  flutter_timezone
-  gtk
   irondash_engine_context
-  local_notifier
   maps_launcher
-  media_kit_libs_linux
   media_kit_video
-  objectbox_flutter_libs
   pasteboard
-  printing
   record_linux
-  screen_retriever_linux
   super_native_extensions
   system_tray
-  tray_manager
   url_launcher_linux
-  window_manager
 )
 
 list(APPEND FLUTTER_FFI_PLUGIN_LIST
-  jni
 )
 
 set(PLUGIN_BUNDLED_LIBRARIES)

@@ -1,24 +1,15 @@
 import 'package:bluebubbles/helpers/helpers.dart';
 import 'package:bluebubbles/database/models.dart';
-import 'package:bluebubbles/services/services.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 void launchIntent(bool video, String address) async {
   if (address.contains("@")) {
     launchUrl(Uri(scheme: "mailto", path: address));
-  } else if (await Permission.phone.request().isGranted) {
-    if (video) {
-      try {
-        await mcs.invokeMethod("google-duo", {"number": address});
-      } catch (_) {
-        showSnackbar("Error", "Something went wrong, Google Duo may not be installed!");
-      }
-    } else {
-      launchUrl(Uri(scheme: "tel", path: address));
-    }
+  } else {
+    // Video calls open FaceTime where it is available
+    launchUrl(Uri(scheme: video ? "facetime" : "tel", path: address));
   }
 }
 

@@ -14,7 +14,6 @@ import 'package:bluebubbles/app/wrappers/stateful_boilerplate.dart';
 import 'package:bluebubbles/app/wrappers/tablet_mode_wrapper.dart';
 import 'package:bluebubbles/database/models.dart';
 import 'package:bluebubbles/services/services.dart';
-import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' hide context;
 import 'package:permission_handler/permission_handler.dart';
@@ -140,25 +139,18 @@ class _ConversationListState extends CustomState<ConversationList, void, Convers
     }
 
     // Extra safety check to make sure Android doesn't open the last chat when opening the app
-    if (kIsDesktop || kIsWeb) {
-      if (ss.prefs.getString('lastOpenedChat') != null &&
-          showAltLayoutContextless &&
-          cm.activeChat?.chat.guid != ss.prefs.getString('lastOpenedChat') &&
-          !ls.isBubble) {
-        WidgetsBinding.instance.addPostFrameCallback((_) async {
-          if (kIsWeb) {
-            await chats.loadedAllChats.future;
-          }
-          ns.pushAndRemoveUntil(
-            context,
-            ConversationView(
-                chat: kIsWeb
-                    ? (await Chat.findOneWeb(guid: ss.prefs.getString('lastOpenedChat')))!
-                    : Chat.findOne(guid: ss.prefs.getString('lastOpenedChat'))!),
-            (route) => route.isFirst,
-          );
-        });
-      }
+    if (ss.prefs.getString('lastOpenedChat') != null &&
+        showAltLayoutContextless &&
+        cm.activeChat?.chat.guid != ss.prefs.getString('lastOpenedChat')) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await chats.loadedAllChats.future;
+        ns.pushAndRemoveUntil(
+          context,
+          ConversationView(
+              chat: (await Chat.findOneWeb(guid: ss.prefs.getString('lastOpenedChat')))!),
+          (route) => route.isFirst,
+        );
+      });
     }
   }
 
@@ -181,8 +173,8 @@ class _ConversationListState extends CustomState<ConversationList, void, Convers
       ),
       child: TabletModeWrapper(
         initialRatio: 0.4,
-        minWidthLeft: kIsDesktop || kIsWeb ? 150 : null,
-        minRatio: kIsDesktop || kIsWeb ? 0.1 : 0.33,
+        minWidthLeft: 150,
+        minRatio: 0.1,
         maxRatio: 0.5,
         allowResize: true,
         left: !showAltLayout

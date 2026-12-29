@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:universal_io/io.dart';
 import 'dart:math';
 
 import 'package:bluebubbles/app/layouts/conversation_view/widgets/message/message_holder.dart';
@@ -20,7 +19,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_ml_kit/google_ml_kit.dart' hide Message;
-import 'package:path/path.dart' hide context;
 import 'package:scroll_to_index/scroll_to_index.dart';
 import 'package:super_drag_and_drop/super_drag_and_drop.dart';
 
@@ -60,7 +58,7 @@ class MessagesViewState extends OptimizedState<MessagesView> {
 
   AutoScrollController get scrollController => controller.scrollController;
 
-  bool get showSmartReplies => ss.settings.smartReply.value && !kIsWeb && !kIsDesktop;
+  bool get showSmartReplies => false;
 
   Chat get chat => controller.chat;
 
@@ -132,7 +130,6 @@ class MessagesViewState extends OptimizedState<MessagesView> {
 
   @override
   void dispose() {
-    if (!kIsWeb && !kIsDesktop) smartReply.close();
     chat.lastReadMessageGuid = _messages.first.guid;
     chat.save(updateLastReadMessageGuid: true);
     messageService.close(force: widget.customService != null);
@@ -182,23 +179,7 @@ class MessagesViewState extends OptimizedState<MessagesView> {
   }
 
   void updateReplies({bool updateConversation = true}) async {
-    if (!showSmartReplies || isNullOrEmpty(_messages) || kIsWeb || kIsDesktop || !mounted || !ls.isAlive) return;
-
-    if (updateConversation) {
-      _messages.reversed.where((e) => !isNullOrEmpty(e.fullText) && e.dateCreated != null).skip(max(_messages.length - 5, 0)).forEach((message) {
-        _addMessageToSmartReply(message);
-      });
-    }
-    Logger.info("Getting smart replies...");
-    SmartReplySuggestionResult results = await smartReply.suggestReplies();
-
-    if (results.status == SmartReplySuggestionResultStatus.success) {
-      Logger.info("Smart Replies found: ${results.suggestions.length}");
-      smartReplies.value = results.suggestions.map((e) => _buildReply(e)).toList();
-      Logger.debug(smartReplies.toString());
-    } else {
-      smartReplies.clear();
-    }
+    return;
   }
 
   void _addMessageToSmartReply(Message message) {
@@ -325,7 +306,7 @@ class MessagesViewState extends OptimizedState<MessagesView> {
     const moonIcon = CupertinoIcons.moon_fill;
     return DropRegion(
       hitTestBehavior: HitTestBehavior.translucent,
-      formats: Platform.isLinux ? Formats.standardFormats : Formats.standardFormats.whereType<FileFormat>().toList(),
+      formats: Formats.standardFormats.whereType<FileFormat>().toList(),
       onDropOver: (DropOverEvent event) {
         if (!event.session.allowedOperations.contains(DropOperation.copy)) {
           dragging.value = false;
@@ -354,12 +335,6 @@ class MessagesViewState extends OptimizedState<MessagesView> {
             Uint8List bytes = await file.readAll();
             String filePath = file.fileName ?? "";
             String fileName = file.fileName ?? "";
-            if (Platform.isLinux) {
-              filePath = String.fromCharCodes(bytes);
-              File _file = File(filePath);
-              bytes = await _file.readAsBytes();
-              fileName = basename(filePath);
-            }
             if (filePath.isEmpty) {
               filePath = "Dragged_File_${controller.pickedAttachments.length + 1}";
             }
@@ -379,9 +354,6 @@ class MessagesViewState extends OptimizedState<MessagesView> {
       child: GestureDetector(
           behavior: HitTestBehavior.deferToChild,
           onHorizontalDragUpdate: (details) {
-            if (ss.settings.skin.value != Skins.Samsung && !kIsWeb && !kIsDesktop) {
-              controller.timestampOffset.value += details.delta.dx * 0.3;
-            }
           },
           onHorizontalDragEnd: (details) {
             if (ss.settings.skin.value != Skins.Samsung) {

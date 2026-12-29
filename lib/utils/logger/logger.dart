@@ -1,13 +1,10 @@
 import 'dart:async';
 
-import 'package:archive/archive_io.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:bluebubbles/utils/logger/outputs/log_stream_output.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:logger/logger.dart';
-import 'package:path/path.dart';
-import 'package:universal_io/io.dart';
 
 // ignore: library_prefixes
 import 'package:logger/logger.dart' as LoggerFactory;
@@ -36,25 +33,10 @@ class BaseLogger extends GetxService {
 
   final StreamController<String> logStream =
       StreamController<String>.broadcast();
-  final latestLogName = 'bluebubbles-latest.log';
-
-  LoggerFactory.LogOutput get fileOutput {
-    return LoggerFactory.AdvancedFileOutput(
-        path: logDir,
-        maxFileSizeKB: 1024, // 1 MB
-        maxRotatedFilesCount: 5,
-        maxDelay: const Duration(seconds: 5),
-        latestFileName: latestLogName,
-        fileNameFormatter: (timestamp) {
-          final now = DateTime.now();
-          return 'bluebubbles-${now.toIso8601String().split('T').first}-${now.millisecondsSinceEpoch ~/ 1000}.log';
-        });
-  }
 
   LoggerFactory.LogOutput get defaultOutput {
     List<LogOutput> outputs = kDebugMode ? [DebugConsoleOutput()] : [];
-    if (!kIsWeb) outputs.add(fileOutput);
-    if (kIsWeb && !kDebugMode) outputs.add(WebConsoleOutput());
+    if (!kDebugMode) outputs.add(WebConsoleOutput());
     return LoggerFactory.MultiOutput(outputs);
   }
 
@@ -107,10 +89,6 @@ class BaseLogger extends GetxService {
 
   Map<Level, bool> get excludeBoxes {
     return _excludeBoxes ?? defaultExcludeBoxes;
-  }
-
-  String get logDir {
-    return join(fs.appDocDir.path, 'logs');
   }
 
   LoggerFactory.Logger get logger {
@@ -175,7 +153,6 @@ class BaseLogger extends GetxService {
 
   void enableLiveLogging() {
     List<LogOutput> outputs = [DebugConsoleOutput(), LogStreamOutput()];
-    if (!kIsWeb) outputs.add(fileOutput);
     _currentOutput = LoggerFactory.MultiOutput(outputs);
     _showColors = false;
     _logger = createLogger();
@@ -185,73 +162,6 @@ class BaseLogger extends GetxService {
     _currentOutput = null;
     _showColors = null;
     _logger = createLogger();
-  }
-
-  String compressLogs() {
-    final Directory logDir = Directory(Logger.logDir);
-    final date = DateTime.now().toIso8601String().split('T').first;
-    final File zippedLogFile =
-        File("${fs.appDocDir.path}/bluebubbles-logs-$date.zip");
-    if (zippedLogFile.existsSync()) zippedLogFile.deleteSync();
-
-    final List<FileSystemEntity> files = logDir.listSync();
-    final List<FileSystemEntity> logFiles =
-        files.where((file) => file.path.endsWith(".log")).toList();
-    final List<String> logPaths = logFiles.map((file) => file.path).toList();
-
-    final encoder = ZipFileEncoder();
-    encoder.create(zippedLogFile.path);
-    for (final logPath in logPaths) {
-      encoder.addFile(File(logPath));
-    }
-    encoder.close();
-
-    return zippedLogFile.path;
-  }
-
-  Future<List<String>> getLogs({maxLines = 1000}) async {
-    final Directory logDir = Directory(Logger.logDir);
-    if (!logDir.existsSync()) return [];
-
-    final List<FileSystemEntity> files = logDir.listSync();
-    final List<FileSystemEntity> logFiles =
-        files.where((file) => file.path.endsWith(latestLogName)).toList();
-    if (logFiles.isEmpty) return [];
-
-    final File logFile = logFiles.first as File;
-    List<String> lines = await logFile.readAsLines();
-
-    // Combine lines that are part of the same log message
-    List<String> logs = [];
-    String currentLog = "";
-    for (final log in lines) {
-      // Remove ansi colors
-      String line = log.replaceAll(RegExp(r'\x1B\[[0-?]*[ -/]*[@-~]'), '');
-
-      // If the log starts with a date, then it's a new log
-      if (line.startsWith(RegExp(r"\d{4}-\d{2}-\d{2}"))) {
-        if (currentLog.isNotEmpty) logs.add(currentLog);
-        currentLog = line;
-      } else {
-        currentLog += "\n$line";
-      }
-    }
-
-    // Take the last [maxLines] logs.
-    // We only want the logs starting from the end. But we want to keep the order of the logs.
-    logs = logs.reversed.take(maxLines).toList().reversed.toList();
-    return logs;
-  }
-
-  void clearLogs() {
-    final Directory logDir = Directory(Logger.logDir);
-    if (!logDir.existsSync()) return;
-
-    for (final file in logDir.listSync()) {
-      if (file is File) {
-        file.deleteSync();
-      }
-    }
   }
 
   void info(dynamic log, {String? tag, Object? error, StackTrace? trace}) =>

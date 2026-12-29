@@ -3,13 +3,10 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:bitsdojo_window/bitsdojo_window.dart';
 import 'package:bluebubbles/app/components/avatars/contact_avatar_widget.dart';
 import 'package:bluebubbles/app/layouts/findmy/findmy_location_clipper.dart';
 import 'package:bluebubbles/app/layouts/findmy/findmy_pin_clipper.dart';
 import 'package:bluebubbles/app/wrappers/scrollbar_wrapper.dart';
-import 'package:bluebubbles/app/wrappers/theme_switcher.dart';
-import 'package:bluebubbles/app/wrappers/trackpad_bug_wrapper.dart';
 import 'package:bluebubbles/helpers/helpers.dart';
 import 'package:bluebubbles/app/layouts/settings/widgets/settings_widgets.dart';
 import 'package:bluebubbles/database/models.dart';
@@ -28,7 +25,6 @@ import 'package:get/get.dart' hide Response;
 import 'package:latlong2/latlong.dart';
 import 'package:maps_launcher/maps_launcher.dart';
 import 'package:sliding_up_panel2/sliding_up_panel2.dart';
-import 'package:universal_io/io.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class FindMyPage extends StatefulWidget {
@@ -105,33 +101,29 @@ class _FindMyPageState extends OptimizedState<FindMyPage> with SingleTickerProvi
   /// will return the data for both endpoints. A server update will fix this, but for now,
   /// we will "patch" it by only "refreshing" devices when the user manually refreshes the data.
   void getLocations({bool refreshFriends = true, bool refreshDevices = false}) async {
-    if (!(Platform.isLinux && !kIsWeb)) {
-      LocationPermission granted = await Geolocator.checkPermission();
-      if (granted == LocationPermission.denied) {
-        granted = await Geolocator.requestPermission();
-      }
+    LocationPermission granted = await Geolocator.checkPermission();
+    if (granted == LocationPermission.denied) {
+      granted = await Geolocator.requestPermission();
+    }
 
-      if (granted == LocationPermission.whileInUse || granted == LocationPermission.always) {
-        Geolocator.getCurrentPosition().then((loc) {
+    if (granted == LocationPermission.whileInUse || granted == LocationPermission.always) {
+      Geolocator.getCurrentPosition().then((loc) {
+        if (!mounted) return;
+
+        location = loc;
+        buildLocationMarker(location!);
+        locationSub = Geolocator.getPositionStream().listen((event) {
           if (!mounted) return;
+          setState(() {
+            buildLocationMarker(event);
 
-          location = loc;
-          buildLocationMarker(location!);
-          if (!kIsDesktop) {
-            locationSub = Geolocator.getPositionStream().listen((event) {
-              if (!mounted) return;
-              setState(() {
-                buildLocationMarker(event);
-
-                if (!hasMovedToCurrentLocation) {
-                  mapController.move(LatLng(location!.latitude, location!.longitude), 10);
-                  hasMovedToCurrentLocation = true;
-                }
-              });
-            });
-          }
+            if (!hasMovedToCurrentLocation) {
+              mapController.move(LatLng(location!.latitude, location!.longitude), 10);
+              hasMovedToCurrentLocation = true;
+            }
+          });
         });
-      }
+      });
     }
 
     final response2 = refreshFriends
@@ -978,7 +970,7 @@ class _FindMyPageState extends OptimizedState<FindMyPage> with SingleTickerProvi
                       buildMap(),
                       if (!samsung && canRefresh)
                         Positioned(
-                          top: 10 + (kIsDesktop ? appWindow.titleBarHeight : MediaQuery.of(context).padding.top),
+                          top: 10 + (MediaQuery.of(context).padding.top),
                           right: 20,
                           child: Container(
                             width: 48,
@@ -1004,24 +996,6 @@ class _FindMyPageState extends OptimizedState<FindMyPage> with SingleTickerProvi
                                       },
                                     ),
                             ),
-                          ),
-                        ),
-                      if (kIsDesktop)
-                        SizedBox(
-                          height: appWindow.titleBarHeight,
-                          child: AbsorbPointer(
-                            child: Row(children: [
-                              Expanded(child: Container()),
-                              ClipRect(
-                                child: BackdropFilter(
-                                  filter: ImageFilter.blur(sigmaY: 2, sigmaX: 2),
-                                  child: Container(
-                                      height: appWindow.titleBarHeight,
-                                      width: appWindow.titleBarButtonSize.width * 3,
-                                      color: context.theme.colorScheme.properSurface.withValues(alpha: 0.5)),
-                                ),
-                              ),
-                            ]),
                           ),
                         ),
                     ],
@@ -1226,15 +1200,6 @@ class _FindMyPageState extends OptimizedState<FindMyPage> with SingleTickerProvi
                 children: <Widget>[
                   NotificationListener<ScrollEndNotification>(
                     onNotification: (_) {
-                      if (ss.settings.skin.value != Skins.Samsung || kIsWeb || kIsDesktop) return false;
-                      final scrollDistance = context.height / 3 - 57;
-
-                      if (friendsController.hasClients && friendsController.offset > 0 && friendsController.offset < scrollDistance) {
-                        final double snapOffset = friendsController.offset / scrollDistance > 0.5 ? scrollDistance : 0;
-
-                        Future.microtask(() => friendsController.animateTo(snapOffset,
-                            duration: const Duration(milliseconds: 200), curve: Curves.linear));
-                      }
                       return false;
                     },
                     child: ScrollbarWrapper(
@@ -1242,9 +1207,7 @@ class _FindMyPageState extends OptimizedState<FindMyPage> with SingleTickerProvi
                       child: Obx(
                         () => CustomScrollView(
                           controller: friendsController,
-                          physics: (kIsDesktop || kIsWeb)
-                              ? const NeverScrollableScrollPhysics()
-                              : ThemeSwitcher.getScrollPhysics(),
+                          physics: const NeverScrollableScrollPhysics(),
                           slivers: <Widget>[
                             if (samsung) buildSamsungAppBar(context, "FindMy Friends"),
                             if (ss.settings.skin.value != Skins.Samsung) ...friendsBodySlivers,
@@ -1270,15 +1233,6 @@ class _FindMyPageState extends OptimizedState<FindMyPage> with SingleTickerProvi
                   ),
                   NotificationListener<ScrollEndNotification>(
                     onNotification: (_) {
-                      if (ss.settings.skin.value != Skins.Samsung || kIsWeb || kIsDesktop) return false;
-                      final scrollDistance = context.height / 3 - 57;
-
-                      if (devicesController.hasClients && devicesController.offset > 0 && devicesController.offset < scrollDistance) {
-                        final double snapOffset = devicesController.offset / scrollDistance > 0.5 ? scrollDistance : 0;
-
-                        Future.microtask(() => devicesController.animateTo(snapOffset,
-                            duration: const Duration(milliseconds: 200), curve: Curves.linear));
-                      }
                       return false;
                     },
                     child: ScrollbarWrapper(
@@ -1286,9 +1240,7 @@ class _FindMyPageState extends OptimizedState<FindMyPage> with SingleTickerProvi
                       child: Obx(
                         () => CustomScrollView(
                           controller: devicesController,
-                          physics: (kIsDesktop || kIsWeb)
-                              ? const NeverScrollableScrollPhysics()
-                              : ThemeSwitcher.getScrollPhysics(),
+                          physics: const NeverScrollableScrollPhysics(),
                           slivers: <Widget>[
                             if (samsung) buildSamsungAppBar(context, "FindMy Devices"),
                             if (ss.settings.skin.value != Skins.Samsung) ...devicesBodySlivers,
@@ -1314,15 +1266,6 @@ class _FindMyPageState extends OptimizedState<FindMyPage> with SingleTickerProvi
                   ),
                   NotificationListener<ScrollEndNotification>(
                     onNotification: (_) {
-                      if (ss.settings.skin.value != Skins.Samsung || kIsWeb || kIsDesktop) return false;
-                      final scrollDistance = context.height / 3 - 57;
-
-                      if (itemsController.hasClients && itemsController.offset > 0 && itemsController.offset < scrollDistance) {
-                        final double snapOffset = itemsController.offset / scrollDistance > 0.5 ? scrollDistance : 0;
-
-                        Future.microtask(() => itemsController.animateTo(snapOffset,
-                            duration: const Duration(milliseconds: 200), curve: Curves.linear));
-                      }
                       return false;
                     },
                     child: ScrollbarWrapper(
@@ -1330,9 +1273,7 @@ class _FindMyPageState extends OptimizedState<FindMyPage> with SingleTickerProvi
                       child: Obx(
                         () => CustomScrollView(
                           controller: itemsController,
-                          physics: (kIsDesktop || kIsWeb)
-                              ? const NeverScrollableScrollPhysics()
-                              : ThemeSwitcher.getScrollPhysics(),
+                          physics: const NeverScrollableScrollPhysics(),
                           slivers: <Widget>[
                             if (samsung) buildSamsungAppBar(context, "FindMy Items"),
                             if (ss.settings.skin.value != Skins.Samsung) ...itemsBodySlivers,
@@ -1362,7 +1303,7 @@ class _FindMyPageState extends OptimizedState<FindMyPage> with SingleTickerProvi
             ),
             if (!samsung)
               Positioned(
-                  top: 10 + (kIsDesktop ? appWindow.titleBarHeight : MediaQuery.of(context).padding.top),
+                  top: 10 + (MediaQuery.of(context).padding.top),
                   left: 20,
                   child: Container(
                     width: 48,
@@ -1375,7 +1316,7 @@ class _FindMyPageState extends OptimizedState<FindMyPage> with SingleTickerProvi
                   )),
             if (!samsung && canRefresh)
               Positioned(
-                top: 10 + (kIsDesktop ? appWindow.titleBarHeight : MediaQuery.of(context).padding.top),
+                top: 10 + (MediaQuery.of(context).padding.top),
                 right: 20,
                 child: Container(
                   width: 48,
@@ -1401,24 +1342,6 @@ class _FindMyPageState extends OptimizedState<FindMyPage> with SingleTickerProvi
                             },
                           ),
                   ),
-                ),
-              ),
-            if (kIsDesktop)
-              SizedBox(
-                height: appWindow.titleBarHeight,
-                child: AbsorbPointer(
-                  child: Row(children: [
-                    Expanded(child: Container()),
-                    ClipRect(
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaY: 2, sigmaX: 2),
-                        child: Container(
-                            height: appWindow.titleBarHeight,
-                            width: appWindow.titleBarButtonSize.width * 3,
-                            color: context.theme.colorScheme.properSurface.withValues(alpha: 0.5)),
-                      ),
-                    ),
-                  ]),
                 ),
               ),
           ],
@@ -1571,8 +1494,7 @@ class _FindMyPageState extends OptimizedState<FindMyPage> with SingleTickerProvi
   }
 
   Widget buildMap() {
-    return TrackpadBugWrapper(builder: (context, bugDetected) {
-      return FlutterMap(
+    return FlutterMap(
       mapController: mapController,
       options: MapOptions(
         initialZoom: 5.0,
@@ -1584,7 +1506,6 @@ class _FindMyPageState extends OptimizedState<FindMyPage> with SingleTickerProvi
         keepAlive: true,
         interactionOptions: InteractionOptions(
           flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-          forceOnlySinglePinchGesture: bugDetected,
         ),
         onMapReady: () {
           if (!completer.isCompleted) {
@@ -1668,6 +1589,6 @@ class _FindMyPageState extends OptimizedState<FindMyPage> with SingleTickerProvi
           ],
         ),
       ],
-    );});
+    );
   }
 }

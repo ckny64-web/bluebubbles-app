@@ -6,13 +6,9 @@ import 'package:bluebubbles/helpers/helpers.dart';
 import 'package:bluebubbles/database/models.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:open_filex/open_filex.dart';
-import 'package:path/path.dart';
 import 'package:universal_html/html.dart' as html;
-import 'package:universal_io/io.dart';
 
 class ContactCard extends StatefulWidget {
   ContactCard({
@@ -41,11 +37,7 @@ class _ContactCardState extends OptimizedState<ContactCard> with AutomaticKeepAl
   void init() async {
     late String appleContact;
 
-    if (kIsWeb || widget.file.path == null) {
-      appleContact = utf8.decode(widget.file.bytes!);
-    } else {
-      appleContact = await File(widget.file.path!).readAsString();
-    }
+    appleContact = utf8.decode(widget.file.bytes!);
 
     final lines = appleContact.split("\n");
     final indices = <int>[];
@@ -84,7 +76,6 @@ class _ContactCardState extends OptimizedState<ContactCard> with AutomaticKeepAl
       contact = Contact.fromMap(map);
     }
 
-    if (!kIsWeb && widget.file.path != null) setState(() {});
   }
 
   @override
@@ -97,15 +88,11 @@ class _ContactCardState extends OptimizedState<ContactCard> with AutomaticKeepAl
         color: Colors.transparent,
         child: InkWell(
           onTap: () async {
-            if (kIsWeb || widget.file.path == null) {
-              final content = base64.encode(widget.file.bytes!);
-              html.AnchorElement(
-                  href: "data:application/octet-stream;charset=utf-16le;base64,$content")
-                ..setAttribute("download", widget.file.name)
-                ..click();
-            } else {
-              await OpenFilex.open("${fs.appDocDir.path}/attachments/${widget.attachment.guid!}/${basename(widget.file.path!)}", type: widget.attachment.mimeType);
-            }
+            final content = base64.encode(widget.file.bytes!);
+            html.AnchorElement(
+                href: "data:application/octet-stream;charset=utf-16le;base64,$content")
+              ..setAttribute("download", widget.file.name)
+              ..click();
           },
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 15.0),

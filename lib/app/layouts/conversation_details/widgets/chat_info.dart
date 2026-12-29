@@ -146,12 +146,6 @@ class _ChatInfoState extends OptimizedState<ChatInfo> {
       _title = chat.isGroup ? chat.fakeName : chat.participants[0].fakeName;
     }
 
-    bool canCall = !kIsWeb &&
-        !kIsDesktop &&
-        !chat.chatIdentifier!.startsWith("urn:biz") &&
-        (chat.participants.isNotEmpty &&
-            ((chat.participants.first.contact?.phones.isNotEmpty ?? false) ||
-                !chat.participants.first.address.contains("@")));
 
     return DeferredPointerHandler(
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -331,15 +325,13 @@ class _ChatInfoState extends OptimizedState<ChatInfo> {
           Padding(
             padding: const EdgeInsets.only(left: 10.0, right: 10, top: 20),
             child: Row(
-              mainAxisAlignment: kIsWeb || kIsDesktop ? MainAxisAlignment.center : MainAxisAlignment.spaceBetween,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: intersperse(const SizedBox(width: 5), [
-                if (canCall) CallButton(tileColor: tileColor, chat: chat, iOS: iOS),
                 VideoCallButton(tileColor: tileColor, chat: chat, iOS: iOS),
                 if (chat.participants.isNotEmpty &&
                     ((chat.participants.first.contact?.emails.isNotEmpty ?? false) ||
                         chat.participants.first.address.contains("@")))
                   MailButton(tileColor: tileColor, chat: chat, iOS: iOS),
-                if (!kIsWeb && !kIsDesktop) InfoButton(tileColor: tileColor, chat: chat, iOS: iOS),
               ]).toList(),
             ),
           ),
@@ -350,65 +342,6 @@ class _ChatInfoState extends OptimizedState<ChatInfo> {
                 style: context.theme.textTheme.bodyMedium!.copyWith(color: context.theme.colorScheme.outline)),
           ),
       ]),
-    );
-  }
-}
-
-class InfoButton extends StatelessWidget {
-  const InfoButton({
-    super.key,
-    required this.tileColor,
-    required this.chat,
-    required this.iOS,
-  });
-
-  final Color tileColor;
-  final Chat chat;
-  final bool iOS;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Material(
-        borderRadius: BorderRadius.circular(15),
-        color: tileColor,
-        child: InkWell(
-          onTap: () async {
-            final contact = chat.participants.first.contact;
-            final handle = chat.participants.first;
-            if (contact == null) {
-              await mcs.invokeMethod("open-contact-form",
-                  {'address': handle.address, 'address_type': handle.address.isEmail ? 'email' : 'phone'});
-            } else {
-              try {
-                await mcs.invokeMethod("view-contact-form", {'id': contact.id});
-              } catch (_) {
-                showSnackbar("Error", "Failed to find contact on device!");
-              }
-            }
-          },
-          borderRadius: BorderRadius.circular(15),
-          child: SizedBox(
-            height: 60,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  chat.participants.isNotEmpty && chat.participants.first.contact != null
-                      ? (iOS ? CupertinoIcons.info : Icons.info)
-                      : (iOS ? CupertinoIcons.plus_circle : Icons.add_circle_outline),
-                  color: context.theme.colorScheme.onSurface,
-                  size: 20,
-                ),
-                const SizedBox(height: 7.5),
-                Text(chat.participants.isNotEmpty && chat.participants.first.contact != null ? "Info" : "Add Contact",
-                    style: context.theme.textTheme.bodySmall!.copyWith(color: context.theme.colorScheme.onSurface)),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -508,49 +441,3 @@ class VideoCallButton extends StatelessWidget {
   }
 }
 
-class CallButton extends StatelessWidget {
-  const CallButton({
-    super.key,
-    required this.tileColor,
-    required this.chat,
-    required this.iOS,
-  });
-
-  final Color tileColor;
-  final Chat chat;
-  final bool iOS;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Material(
-        borderRadius: BorderRadius.circular(15),
-        color: tileColor,
-        child: InkWell(
-          onTap: () {
-            final contact = chat.participants.first.contact;
-            showAddressPicker(contact, chat.participants.first, context);
-          },
-          onLongPress: () {
-            final contact = chat.participants.first.contact;
-            showAddressPicker(contact, chat.participants.first, context, isLongPressed: true);
-          },
-          borderRadius: BorderRadius.circular(15),
-          child: SizedBox(
-            height: 60,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(iOS ? CupertinoIcons.phone : Icons.call, color: context.theme.colorScheme.onSurface, size: 20),
-                const SizedBox(height: 7.5),
-                Text("Call",
-                    style: context.theme.textTheme.bodySmall!.copyWith(color: context.theme.colorScheme.onSurface)),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}

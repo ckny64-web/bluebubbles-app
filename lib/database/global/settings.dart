@@ -6,11 +6,8 @@ import 'package:bluebubbles/helpers/helpers.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_acrylic/flutter_acrylic.dart';
-import 'package:flutter_displaymode/flutter_displaymode.dart';
 import 'package:get/get.dart';
 import 'package:logger/logger.dart';
-import 'package:universal_io/io.dart';
 
 class Settings {
   final RxInt firstFcmRegisterDate = 0.obs;
@@ -112,8 +109,6 @@ class Settings {
   final RxBool hideMessageContent = false.obs;
 
   // Unified Push Settings
-  final RxBool enableUnifiedPush = false.obs;
-  final RxString endpointUnifiedPush = RxString("");
 
   // Quick tapback settings
   final RxBool enableQuickTapback = false.obs;
@@ -147,9 +142,6 @@ class Settings {
   final RxBool closeToTray = true.obs;
   final RxBool spellcheck = true.obs;
   final RxString spellcheckLanguage = "auto".obs;
-  final Rx<WindowEffect> windowEffect = WindowEffect.disabled.obs;
-  final RxDouble windowEffectCustomOpacityLight = 0.5.obs;
-  final RxDouble windowEffectCustomOpacityDark = 0.5.obs;
   final RxBool desktopNotifications = true.obs;
   final RxInt desktopNotificationSoundVolume = 100.obs;
   final RxnString desktopNotificationSoundPath = RxnString();
@@ -159,7 +151,7 @@ class Settings {
 
   // Notification actions
   final RxBool showReplyField = true.obs;
-  final RxList<int> selectedActionIndices = Platform.isWindows ? [0, 1, 2, 3].obs : [0, 1, 2].obs;
+  final RxList<int> selectedActionIndices = [0, 1, 2].obs;
   final RxList<String> actionList = RxList.from([
     "Mark Read",
     ReactionTypes.LOVE,
@@ -181,11 +173,6 @@ class Settings {
 
   // Desktop settings
   final RxBool useDesktopAccent = RxBool(false);
-
-  Future<DisplayMode> getDisplayMode() async {
-    List<DisplayMode> modes = await FlutterDisplayMode.supported;
-    return modes.firstWhereOrNull((element) => element.refreshRate.round() == refreshRate.value) ?? DisplayMode.auto;
-  }
 
   Future<void> _savePref(String key, dynamic value) async {
     if (value is bool) {
@@ -331,8 +318,6 @@ class Settings {
       'userName': userName.value,
       'privateAPISend': privateAPISend.value,
       'privateAPIAttachmentSend': privateAPIAttachmentSend.value,
-      'enableUnifiedPush': enableUnifiedPush.value,
-      'endpointUnifiedPush': endpointUnifiedPush.value,
       'highlightSelectedChat': highlightSelectedChat.value,
       'enablePrivateAPI': enablePrivateAPI.value,
       'privateSendTypingIndicators': privateSendTypingIndicators.value,
@@ -363,9 +348,6 @@ class Settings {
       'pinColumnsLandscape': pinColumnsLandscape.value,
       'maxAvatarsInGroupWidget': maxAvatarsInGroupWidget.value,
       'useCustomTitleBar': useCustomTitleBar.value,
-      'windowEffect': windowEffect.value.name,
-      'windowEffectCustomOpacityLight': windowEffectCustomOpacityLight.value,
-      'windowEffectCustomOpacityDark': windowEffectCustomOpacityDark.value,
       'desktopNotifications': desktopNotifications.value,
       'desktopNotificationSoundVolume': desktopNotificationSoundVolume.value,
       'useDesktopAccent': useDesktopAccent.value,
@@ -434,7 +416,7 @@ class Settings {
     ss.settings.notifyReactions.value = map['notifyReactions'] ?? true;
     ss.settings.globalTextDetection.value = map['globalTextDetection'] ?? "";
     ss.settings.filterUnknownSenders.value = map['filterUnknownSenders'] ?? false;
-    ss.settings.tabletMode.value = kIsDesktop || (map['tabletMode'] ?? true);
+    ss.settings.tabletMode.value = (map['tabletMode'] ?? true);
     ss.settings.immersiveMode.value = map['immersiveMode'] ?? false;
     ss.settings.avatarScale.value = map['avatarScale']?.toDouble() ?? 1.0;
     ss.settings.launchAtStartup.value = map['launchAtStartup'] ?? false;
@@ -476,8 +458,6 @@ class Settings {
     ss.settings.generateFakeContactNames.value = map['generateFakeContactNames'] ?? false;
     ss.settings.generateFakeAvatars.value = map['generateFakeAvatars'] ?? false;
     ss.settings.hideMessageContent.value = map['generateFakeMessageContent'] ?? false;
-    ss.settings.enableUnifiedPush.value = map['enableUnifiedPush'] ?? false;
-    ss.settings.endpointUnifiedPush.value = map['endpointUnifiedPush'] ?? "";
     ss.settings.enableQuickTapback.value = map['enableQuickTapback'] ?? false;
     ss.settings.quickTapbackType.value = map['quickTapbackType'] ?? ReactionTypes.toList()[0];
     ss.settings.materialRightAction.value = map['materialRightAction'] != null
@@ -507,11 +487,6 @@ class Settings {
     ss.settings.actionList.value = _processActionList(map['actionList']);
     ss.settings._detailsMenuActions.value = _processDetailsMenuActions(map['detailsMenuActions'], ss.settings.detailsMenuActions);
 
-    ss.settings.windowEffect.value = kIsDesktop && Platform.isWindows
-        ? WindowEffect.values.firstWhereOrNull((e) => e.name == map['windowEffect']) ?? WindowEffect.disabled
-        : WindowEffect.disabled;
-    ss.settings.windowEffectCustomOpacityLight.value = map['windowEffectCustomOpacityLight']?.toDouble() ?? 0.5;
-    ss.settings.windowEffectCustomOpacityDark.value = map['windowEffectCustomOpacityDark']?.toDouble() ?? 0.5;
     ss.settings.desktopNotifications.value = map['desktopNotifications'] ?? true;
     ss.settings.desktopNotificationSoundVolume.value = map['desktopNotificationSoundVolume'] ?? 100;
     ss.settings.desktopNotificationSoundPath.value = map['desktopNotificationSoundPath'];
@@ -575,7 +550,7 @@ class Settings {
     s.monetTheming.value = map['monetTheming'] != null ? Monet.values[map['monetTheming']] : Monet.none;
     s.globalTextDetection.value = map['globalTextDetection'] ?? "";
     s.filterUnknownSenders.value = map['filterUnknownSenders'] ?? false;
-    s.tabletMode.value = kIsDesktop || (map['tabletMode'] ?? true);
+    s.tabletMode.value = (map['tabletMode'] ?? true);
     s.highlightSelectedChat.value = map['highlightSelectedChat'] ?? true;
     s.immersiveMode.value = map['immersiveMode'] ?? false;
     s.avatarScale.value = map['avatarScale']?.toDouble() ?? 1.0;
@@ -619,8 +594,6 @@ class Settings {
     s.generateFakeContactNames.value = map['generateFakeContactNames'] ?? false;
     s.generateFakeAvatars.value = map['generateFakeAvatars'] ?? false;
     s.hideMessageContent.value = map['generateFakeMessageContent'] ?? false;
-    s.enableUnifiedPush.value = map['enableUnifiedPush'] ?? false;
-    s.endpointUnifiedPush.value = map['endpointUnifiedPush'] ?? "";
     s.enableQuickTapback.value = map['enableQuickTapback'] ?? false;
     s.quickTapbackType.value = map['quickTapbackType'] ?? ReactionTypes.toList()[0];
     s.materialRightAction.value = map['materialRightAction'] != null
@@ -650,11 +623,6 @@ class Settings {
     s.actionList.value = _processActionList(map['actionList']);
     s._detailsMenuActions.value = _processDetailsMenuActions(map['detailsMenuActions'], DetailsMenuAction.values);
 
-    s.windowEffect.value = (kIsDesktop && Platform.isWindows)
-        ? WindowEffect.values.firstWhereOrNull((e) => e.name == map['windowEffect']) ?? WindowEffect.disabled
-        : WindowEffect.disabled;
-    s.windowEffectCustomOpacityLight.value = map['windowEffectCustomOpacityLight']?.toDouble() ?? 0.5;
-    s.windowEffectCustomOpacityDark.value = map['windowEffectCustomOpacityDark']?.toDouble() ?? 0.5;
     s.desktopNotifications.value = map['desktopNotifications'] ?? true;
     s.desktopNotificationSoundVolume.value = map['desktopNotificationSoundVolume'] ?? 100;
     s.desktopNotificationSoundPath.value = map['desktopNotificationSoundPath'];
@@ -690,10 +658,10 @@ Map<String, String> _processCustomHeaders(dynamic rawJson) {
 
 List<int> _processSelectedActionIndices(dynamic rawJson, bool showReplyField) {
   try {
-    return (rawJson is List ? rawJson : jsonDecode(rawJson) as List).cast<int>().take(Platform.isWindows ? (showReplyField ? 4 : 5) : 3).sorted(Comparable.compare);
+    return (rawJson is List ? rawJson : jsonDecode(rawJson) as List).cast<int>().take(3).sorted(Comparable.compare);
   } catch (e) {
     debugPrint("Using default selectedActionIndices");
-    return [0, 1, 2, 3, 4].take(Platform.isWindows ? (showReplyField ? 4 : 5) : 3).sorted(Comparable.compare);
+    return [0, 1, 2, 3, 4].take(3).sorted(Comparable.compare);
   }
 }
 

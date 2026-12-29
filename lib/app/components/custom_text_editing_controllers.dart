@@ -6,7 +6,6 @@ import "package:bluebubbles/services/services.dart";
 import 'package:bluebubbles/utils/emoji.dart';
 import "package:bluebubbles/utils/emoticons.dart";
 import "package:collection/collection.dart";
-import "package:flutter/foundation.dart";
 import "package:flutter/material.dart";
 import "package:get/get.dart";
 import "package:languagetool_textfield/src/core/enums/mistake_type.dart";
@@ -37,7 +36,7 @@ class Mentionable {
 
 class SpellCheckTextEditingController extends TextEditingController {
   SpellCheckTextEditingController({super.text, this.focusNode}) {
-    assert(focusNode != null || !(kIsDesktop || kIsWeb));
+    assert(focusNode != null);
     _languageCheckService =
         DebounceLangToolService(LangToolService(LanguageToolClient(language: ss.settings.spellcheckLanguage.value)),
             const Duration(milliseconds: 500));
@@ -109,20 +108,16 @@ class SpellCheckTextEditingController extends TextEditingController {
       );
     }
 
-    if (kIsDesktop || kIsWeb) {
-      _handleTextChange(newValue.text);
-      _mistakeTooltip?.remove();
-      _mistakeTooltip = null;
-    }
+    _handleTextChange(newValue.text);
+    _mistakeTooltip?.remove();
+    _mistakeTooltip = null;
 
     super.value = newValue;
   }
 
   @override
   set selection(TextSelection newSelection) {
-    if (kIsDesktop || kIsWeb) {
-      _handleSelectionChange(newSelection);
-    }
+    _handleSelectionChange(newSelection);
     super.selection = newSelection;
   }
 
@@ -357,52 +352,50 @@ class SpellCheckTextEditingController extends TextEditingController {
     TextStyle? style,
   }) {
     // Only spellcheck on desktop/web
-    if (kIsDesktop || kIsWeb) {
-      // Check if there are mistakes in this chunk
-      int endOffset = offset + chunk.length;
-      final mistakes = _mistakes.where((e) => e.offset >= offset && e.endOffset <= endOffset).toList();
-      List<InlineSpan> spans = [];
-      if (mistakes.isNotEmpty) {
-        // Split text into mistakes and nonmistakes
-        for (int i = 0; i < mistakes.length; i++) {
-          final mistake = mistakes[i];
-          final mistakeStart = mistake.offset - offset;
-          final mistakeEnd = mistake.endOffset - offset;
-          final mistakeText = chunk.substring(mistakeStart, mistakeEnd);
-          final mistakeStyle = (style ?? const TextStyle()).copyWith(
-            backgroundColor: _getMistakeColor(mistake.type).withValues(alpha: highlightStyle.backgroundOpacity),
-            decoration: highlightStyle.decoration,
-            decorationColor: _getMistakeColor(mistake.type),
-            decorationThickness: highlightStyle.mistakeLineThickness,
-          );
+    // Check if there are mistakes in this chunk
+    int endOffset = offset + chunk.length;
+    final mistakes = _mistakes.where((e) => e.offset >= offset && e.endOffset <= endOffset).toList();
+    List<InlineSpan> spans = [];
+    if (mistakes.isNotEmpty) {
+      // Split text into mistakes and nonmistakes
+      for (int i = 0; i < mistakes.length; i++) {
+        final mistake = mistakes[i];
+        final mistakeStart = mistake.offset - offset;
+        final mistakeEnd = mistake.endOffset - offset;
+        final mistakeText = chunk.substring(mistakeStart, mistakeEnd);
+        final mistakeStyle = (style ?? const TextStyle()).copyWith(
+          backgroundColor: _getMistakeColor(mistake.type).withValues(alpha: highlightStyle.backgroundOpacity),
+          decoration: highlightStyle.decoration,
+          decorationColor: _getMistakeColor(mistake.type),
+          decorationThickness: highlightStyle.mistakeLineThickness,
+        );
 
-          final prevMistakeEnd = i == 0 ? 0 : mistakes[i - 1].endOffset - offset;
-          final leadingNonMistakeText = chunk.substring(prevMistakeEnd, mistakeStart);
-          if (leadingNonMistakeText.isNotEmpty) spans.addAll(buildAppleEmojiTextSpans(text: leadingNonMistakeText, style: style));
+        final prevMistakeEnd = i == 0 ? 0 : mistakes[i - 1].endOffset - offset;
+        final leadingNonMistakeText = chunk.substring(prevMistakeEnd, mistakeStart);
+        if (leadingNonMistakeText.isNotEmpty) spans.addAll(buildAppleEmojiTextSpans(text: leadingNonMistakeText, style: style));
 
-          spans.add(
-            TextSpan(
-              text: mistakeText,
-              style: mistakeStyle,
-              onEnter: (event) {
-                if (_mistakeTooltip != null) {
-                  _mistakeTooltip!.remove();
-                }
-                _mistakeTooltip = _createTooltip(context,
-                    Offset(event.position.dx - ns.widthChatListLeft(context), event.position.dy), mistake, mistakeText);
-                Overlay.of(context).insert(_mistakeTooltip!);
-              },
-            ),
-          );
+        spans.add(
+          TextSpan(
+            text: mistakeText,
+            style: mistakeStyle,
+            onEnter: (event) {
+              if (_mistakeTooltip != null) {
+                _mistakeTooltip!.remove();
+              }
+              _mistakeTooltip = _createTooltip(context,
+                  Offset(event.position.dx - ns.widthChatListLeft(context), event.position.dy), mistake, mistakeText);
+              Overlay.of(context).insert(_mistakeTooltip!);
+            },
+          ),
+        );
 
-          if (i == mistakes.length - 1) {
-            final nextMistakeStart = i == mistakes.length - 1 ? chunk.length : mistakes[i + 1].offset - offset;
-            final trailingNonMistakeText = chunk.substring(mistakeEnd, nextMistakeStart);
-            if (trailingNonMistakeText.isNotEmpty) spans.addAll(buildAppleEmojiTextSpans(text: trailingNonMistakeText, style: style));
-          }
+        if (i == mistakes.length - 1) {
+          final nextMistakeStart = i == mistakes.length - 1 ? chunk.length : mistakes[i + 1].offset - offset;
+          final trailingNonMistakeText = chunk.substring(mistakeEnd, nextMistakeStart);
+          if (trailingNonMistakeText.isNotEmpty) spans.addAll(buildAppleEmojiTextSpans(text: trailingNonMistakeText, style: style));
         }
-        return TextSpan(children: spans);
       }
+      return TextSpan(children: spans);
     }
 
     return TextSpan(children: buildAppleEmojiTextSpans(text: chunk, style: style));

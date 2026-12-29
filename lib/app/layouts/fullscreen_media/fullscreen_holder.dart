@@ -51,18 +51,7 @@ class FullscreenMediaHolderState extends OptimizedState<FullscreenMediaHolder> {
   @override
   void initState() {
     super.initState();
-    if (kIsWeb || !widget.showInteractions) {
-      controller = PageController(initialPage: 0);
-    } else {
-      if (widget.currentChat != null) {
-        currentIndex = attachments.indexWhere((e) => e.guid == attachment.guid);
-        if (currentIndex == -1) {
-          attachments.add(attachment);
-          currentIndex = attachments.indexWhere((e) => e.guid == attachment.guid);
-        }
-      }
-      controller = PageController(initialPage: currentIndex);
-    }
+    controller = PageController(initialPage: 0);
   }
 
   @override
@@ -95,26 +84,19 @@ class FullscreenMediaHolderState extends OptimizedState<FullscreenMediaHolder> {
                 : AppBar(
                     leading: XGestureDetector(
                       supportTouch: true,
-                      onTap: !kIsDesktop
-                          ? null
-                          : (details) {
-                              Navigator.of(context).pop();
-                            },
+                      onTap: null,
                       child: TextButton(
                         child: Text("Done",
                             style:
                                 context.theme.textTheme.bodyLarge!.copyWith(color: context.theme.colorScheme.primary)),
                         onPressed: () {
-                          if (kIsDesktop) return;
                           Navigator.of(context).pop();
                         },
                       ),
                     ),
                     leadingWidth: 75,
                     title: Text(
-                        kIsWeb || !widget.showInteractions || widget.currentChat == null
-                            ? "Media"
-                            : "${currentIndex + 1} of ${attachments.length}",
+                        "Media",
                         style: context.theme.textTheme.titleLarge!
                             .copyWith(color: context.theme.colorScheme.properOnSurface)),
                     centerTitle: iOS,

@@ -1,5 +1,4 @@
-import 'package:bluebubbles/database/models.dart' hide Entity;
-import 'package:flutter/foundation.dart';
+import 'package:bluebubbles/database/models.dart';
 
 class ReactionTypes {
   // ignore: non_constant_identifier_names
@@ -61,7 +60,6 @@ class ReactionTypes {
 }
 
 List<Message> getUniqueReactionMessages(List<Message> messages) {
-  List<int> handleCache = [];
   List<Message> output = [];
   // Sort the messages, putting the latest at the top
   final ids = messages.map((e) => e.guid).toSet();
@@ -69,14 +67,7 @@ List<Message> getUniqueReactionMessages(List<Message> messages) {
   messages.sort(Message.sort);
   // Iterate over the messages and insert the latest reaction for each user
   for (Message msg in messages) {
-    int cache = msg.isFromMe! ? 0 : msg.handleId ?? 0;
-    if (!handleCache.contains(cache) && !kIsWeb) {
-      handleCache.add(cache);
-      // Only add the reaction if it's not a "negative"
-      if (!msg.associatedMessageType!.startsWith("-")) {
-        output.add(msg);
-      }
-    } else if (kIsWeb && !msg.associatedMessageType!.startsWith("-")) {
+    if (!msg.associatedMessageType!.startsWith("-")) {
       output.add(msg);
     }
   }

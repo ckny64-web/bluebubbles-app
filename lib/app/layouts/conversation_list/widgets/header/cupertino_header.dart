@@ -20,9 +20,7 @@ class CupertinoHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final double topMargin = context.orientation == Orientation.landscape && context.isPhone
         ? 20
-        : kIsDesktop || kIsWeb
-            ? 40
-            : kToolbarHeight + 30;
+        : 40;
 
     return SliverToBoxAdapter(
       child: FadeOnScroll(
@@ -93,21 +91,6 @@ class CupertinoHeader extends StatelessWidget {
                             ),
                           ),
                         ),
-                      if (ss.settings.moveChatCreatorToHeader.value && ss.settings.cameraFAB.value && !kIsWeb && !kIsDesktop)
-                        const SizedBox(width: 10.0),
-                      if (ss.settings.moveChatCreatorToHeader.value && ss.settings.cameraFAB.value && !kIsWeb && !kIsDesktop)
-                        ClipOval(
-                          child: Material(
-                            color: context.theme.colorScheme.properSurface, // button color
-                            child: InkWell(
-                                child: SizedBox(
-                                  width: 30,
-                                  height: 30,
-                                  child: Icon(CupertinoIcons.camera, color: context.theme.colorScheme.properOnSurface, size: 20),
-                                ),
-                                onTap: () => controller.openCamera(context)),
-                          ),
-                        ),
                       if (ss.settings.moveChatCreatorToHeader.value) const SizedBox(width: 10.0),
                       const Material(
                         color: Colors.transparent,
@@ -135,9 +118,7 @@ class CupertinoMiniHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final double topMargin = context.orientation == Orientation.landscape && context.isPhone
         ? 20
-        : kIsDesktop || kIsWeb
-            ? 60
-            : kToolbarHeight + 30;
+        : 60;
 
     return IgnorePointer(
       child: FadeOnScroll(
@@ -150,11 +131,11 @@ class CupertinoMiniHeader extends StatelessWidget {
               ns.listener.value;
               return Container(
                 width: ns.width(context),
-                height: (topMargin - 20).clamp(kIsDesktop ? 65 : 40, double.infinity),
+                height: (topMargin - 20).clamp(40, double.infinity),
                 color: context.theme.colorScheme.properSurface.withValues(alpha: 0.5),
                 alignment: Alignment.bottomCenter,
                 child: Padding(
-                  padding: EdgeInsets.only(bottom: kIsDesktop ? 10 : 5),
+                  padding: EdgeInsets.only(bottom: 5),
                   child: Text(
                     controller.showArchivedChats
                         ? "Archive"

@@ -172,10 +172,6 @@ class Temp {
   }
 }
 
-class ThemeStruct_ {
-  static final name = Temp();
-}
-
 class Attachment_ {
   static final guid = Temp();
 }

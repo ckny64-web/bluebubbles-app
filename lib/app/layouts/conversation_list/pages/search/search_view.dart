@@ -11,15 +11,12 @@ import 'package:bluebubbles/database/models.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_acrylic/flutter_acrylic.dart';
 import 'package:get/get.dart';
 import 'package:flutter_sliding_up_panel/flutter_sliding_up_panel.dart';
 import 'package:tuple/tuple.dart';
-import 'package:objectbox/src/native/query/query.dart'
-    if (dart.library.html) 'package:bluebubbles/database/html/objectbox.dart' as obx;
+import 'package:bluebubbles/database/html/objectbox.dart' as obx;
 
 class SearchResult {
   final String search;
@@ -62,9 +59,7 @@ class SearchViewState extends OptimizedState<SearchView> {
   bool isNotFromMe = false;
   DateTime? sinceDate;
 
-  Color get backgroundColor => ss.settings.windowEffect.value == WindowEffect.disabled
-      ? context.theme.colorScheme.background
-      : Colors.transparent;
+  Color get backgroundColor => context.theme.colorScheme.background;
 
   @override
   void initState() {
@@ -378,61 +373,6 @@ class SearchViewState extends OptimizedState<SearchView> {
                           ]))
                     ]),
                   ),
-                  if (!kIsWeb)
-                    Obx(() {
-                      ns.listener.value;
-                      return Padding(
-                        padding: const EdgeInsets.only(left: 15, right: 15, top: 15, bottom: 10),
-                        child: ToggleButtons(
-                          constraints: BoxConstraints(minWidth: (ns.width(context) * 0.9) / 2),
-                          fillColor: context.theme.colorScheme.primary.withValues(alpha: 0.2),
-                          splashColor: context.theme.colorScheme.primary.withValues(alpha: 0.2),
-                          children: [
-                            const Row(
-                              children: [
-                                Padding(
-                                  padding: EdgeInsets.all(8.0),
-                                  child: Text("Search Device"),
-                                ),
-                                Icon(Icons.storage_outlined, size: 16),
-                              ],
-                            ),
-                            const Row(
-                              children: [
-                                Padding(
-                                  padding: EdgeInsets.all(8.0),
-                                  child: Text("Search Mac"),
-                                ),
-                                Icon(Icons.cloud_outlined, size: 16),
-                              ],
-                            ),
-                          ],
-                          borderRadius: BorderRadius.circular(20),
-                          selectedBorderColor: context.theme.colorScheme.primary,
-                          selectedColor: context.theme.colorScheme.primary,
-                          borderColor: context.theme.colorScheme.primary.withValues(alpha: 0.5),
-                          isSelected: [local, network],
-                          onPressed: (index) {
-                            if (index == 0) {
-                              setState(() {
-                                local = true;
-                                network = false;
-                              });
-                            } else {
-                              setState(() {
-                                local = false;
-                                network = true;
-                              });
-                            }
-                            setState(() {
-                              isSearching = false;
-                              noResults = false;
-                              currentSearch = null;
-                            });
-                          },
-                        ),
-                      );
-                    }),
                   Divider(color: context.theme.colorScheme.outline.withValues(alpha: 0.75)),
                   if (!isSearching && noResults)
                     Padding(

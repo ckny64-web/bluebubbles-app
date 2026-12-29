@@ -35,7 +35,7 @@ class _OauthPanelState extends OptimizedState<OauthPanel> {
     if (url.endsWith("/")) {
       url = url.substring(0, url.length - 1);
     }
-    if (kIsWeb && url.startsWith("http://")) {
+    if (url.startsWith("http://")) {
       error = "HTTP URLs are not supported on Web! You must use an HTTPS URL.";
       setState(() {});
       return;

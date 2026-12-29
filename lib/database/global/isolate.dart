@@ -1,7 +1,6 @@
 import 'dart:isolate';
 
 import 'package:bluebubbles/database/models.dart';
-import 'package:flutter/foundation.dart';
 import 'package:image/image.dart';
 import 'package:universal_io/io.dart';
 
@@ -15,7 +14,7 @@ Future<Image?> decodeIsolate(PlatformFile file) async {
 
 void unsupportedToPngIsolate(IsolateData param) {
   try {
-    final bytes = param.file.bytes ?? (kIsWeb ? null : File(param.file.path!).readAsBytesSync());
+    final bytes = param.file.bytes ?? (null);
     if (bytes == null) {
       param.sendPort.send(null);
       return;

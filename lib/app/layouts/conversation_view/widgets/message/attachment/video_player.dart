@@ -212,11 +212,6 @@ class _VideoPlayerState extends OptimizedState<VideoPlayer> with AutomaticKeepAl
       });
     }
 
-    if (thumbnail == null && !kIsDesktop && !kIsWeb) {
-      updateObx(() {
-        getThumbnail();
-      });
-    }
 
     initializeController();
     super.initState();
@@ -262,32 +257,6 @@ class _VideoPlayerState extends OptimizedState<VideoPlayer> with AutomaticKeepAl
   }
 
   void getThumbnail() async {
-    if (!kIsWeb && !kIsDesktop) {
-      try {
-        // If we already errored, throw an error to load the error logo
-        if (attachment.metadata?['thumbnail_status'] == 'error') {
-          throw Exception('No video preview');
-        }
-        // If we haven't errored at all, fetch the thumbnail
-        thumbnail = await as.getVideoThumbnail(file.path!);
-      } catch (ex) {
-        // If an error occurs, set the thumnail to the cached no preview image.
-        // Only save to DB if the status wasn't already `error` somehow
-        thumbnail = fs.noVideoPreviewIcon;
-        if (attachment.metadata?['thumbnail_status'] != 'error') {
-          attachment.metadata ??= {};
-          attachment.metadata!['thumbnail_status'] = 'error';
-          if (attachment.id != null) {
-            attachment.save(null);
-          }
-        }
-      }
-
-      if (thumbnail == null) return;
-      cvController?.imageData[attachment.guid!] = thumbnail!;
-      await precacheImage(MemoryImage(thumbnail!), context);
-      setState(() {});
-    }
   }
 
   @override
@@ -299,42 +268,21 @@ class _VideoPlayerState extends OptimizedState<VideoPlayer> with AutomaticKeepAl
         onExit: (event) => showPlayPauseOverlay.value = !videoController!.player.state.playing,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: !kIsDesktop && !kIsWeb
-              ? () async {
-                  if (attachment.id == null) return;
-                  if (videoController!.player.state.playing) {
-                    await videoController!.player.pause();
-                    showPlayPauseOverlay.value = true;
-                  } else {
-                    if (attachment.id == null) return;
-                    await Navigator.of(Get.context!).push(
-                      ThemeSwitcher.buildPageRoute(
-                        builder: (context) => FullscreenMediaHolder(
-                          currentChat: cm.activeChat,
-                          attachment: attachment,
-                          showInteractions: true,
-                          videoController: videoController,
-                          mute: muted,
-                        ),
-                      ),
-                    );
-                  }
-                }
-              : () async {
-                  if (attachment.id == null) return;
-                  await videoController!.player.pause();
-                  await Navigator.of(Get.context!).push(
-                    ThemeSwitcher.buildPageRoute(
-                      builder: (context) => FullscreenMediaHolder(
-                        currentChat: cm.activeChat,
-                        attachment: attachment,
-                        showInteractions: true,
-                        mute: muted,
-                        videoController: videoController,
-                      ),
-                    ),
-                  );
-                },
+          onTap: () async {
+              if (attachment.id == null) return;
+              await videoController!.player.pause();
+              await Navigator.of(Get.context!).push(
+                ThemeSwitcher.buildPageRoute(
+                  builder: (context) => FullscreenMediaHolder(
+                    currentChat: cm.activeChat,
+                    attachment: attachment,
+                    showInteractions: true,
+                    mute: muted,
+                    videoController: videoController,
+                  ),
+                ),
+              );
+            },
           onDoubleTap: () {
             // Stub to prevent doubleTap events on parent from happening
           },
@@ -354,12 +302,6 @@ class _VideoPlayerState extends OptimizedState<VideoPlayer> with AutomaticKeepAl
                   muted: muted,
                   controller: videoController,
                   isFromMe: widget.isFromMe),
-              if (kIsDesktop)
-                FullscreenButton(
-                  attachment: attachment,
-                  isFromMe: widget.isFromMe,
-                  muted: muted
-                ),
             ],
           ),
         ),
@@ -371,7 +313,7 @@ class _VideoPlayerState extends OptimizedState<VideoPlayer> with AutomaticKeepAl
           hoverColor: hover.value ? Colors.transparent : null,
           focusColor: hover.value ? Colors.transparent : null,
           onTap: () async {
-            if (attachment.id == null || (!kIsDesktop && !kIsWeb)) return;
+            if (attachment.id == null) return;
             await Navigator.of(Get.context!).push(
               ThemeSwitcher.buildPageRoute(
                 builder: (context) => FullscreenMediaHolder(

@@ -1,8 +1,5 @@
-import 'dart:convert';
-import 'package:universal_io/io.dart';
 
 import 'package:bluebubbles/app/layouts/settings/pages/advanced/firebase_panel.dart';
-import 'package:bluebubbles/app/layouts/settings/pages/advanced/unified_push.dart';
 import 'package:bluebubbles/app/layouts/settings/widgets/content/next_button.dart';
 import 'package:bluebubbles/app/layouts/settings/widgets/settings_widgets.dart';
 import 'package:bluebubbles/app/wrappers/stateful_boilerplate.dart';
@@ -115,52 +112,6 @@ class _NotificationProvidersState extends OptimizedState<NotificationProvidersPa
                                         child: Image.asset("assets/images/google-sign-in.png",
                                             width: 33, fit: BoxFit.contain)))))))
                       ]),
-                  trailing: const NextButton()
-                ),
-                if (Platform.isAndroid)
-                  const SettingsDivider(),
-                if (Platform.isAndroid)
-                  Obx(() => SettingsSwitch(
-                    onChanged: (bool val) async {
-                      ss.settings.keepAppAlive.value = val;
-                      await ss.saveSettings(ss.settings);
-
-                      // Save the custom headers to prefs
-                      await ss.prefs.setString('customHeaders', jsonEncode(http.headers));
-
-                      // We don't need to start the service here because it will be started
-                      // when the app is inactive.
-                      if (!val) {
-                        await mcs.invokeMethod("stop-foreground-service");
-                      }
-                    },
-                    initialVal: ss.settings.keepAppAlive.value,
-                    title: "Background Service",
-                    subtitle:
-                        "Keep an always-open socket connection to the server for notifications",
-                    isThreeLine: true,
-                    backgroundColor: tileColor,
-                    leading: const SettingsLeadingIcon(
-                      iosIcon: CupertinoIcons.bolt_badge_a_fill,
-                      materialIcon: Icons.bolt,
-                      containerColor: Colors.blueAccent
-                    ),
-                  )),
-                const SettingsDivider(),
-                SettingsTile(
-                  title: "Unified Push",
-                  subtitle: "Receive notifications using a custom distributor",
-                  onTap: () async {
-                    ns.pushSettings(
-                      context,
-                      UnifiedPushPanel(),
-                    );
-                  },
-                  leading: const SettingsLeadingIcon(
-                    iosIcon: CupertinoIcons.bell_circle,
-                    materialIcon: Icons.circle_notifications_outlined,
-                    containerColor: Colors.purpleAccent,
-                  ),
                   trailing: const NextButton()
                 ),
               ],

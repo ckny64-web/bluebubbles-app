@@ -35,7 +35,7 @@ class SettingsScaffold extends StatelessWidget {
     this.fab,
   });
 
-  bool get extend => actions.isNotEmpty && kIsDesktop;
+  bool get extend => false;
 
   @override
   Widget build(BuildContext context) {
@@ -73,20 +73,10 @@ class SettingsScaffold extends StatelessWidget {
         floatingActionButton: fab,
         body: NotificationListener<ScrollEndNotification>(
           onNotification: (_) {
-            if (ss.settings.skin.value != Skins.Samsung || kIsWeb || kIsDesktop) return false;
-            final scrollDistance = context.height / 3 - 57;
-            if (controller.offset > 0 &&
-                controller.offset < scrollDistance &&
-                controller.offset != controller.position.maxScrollExtent) {
-              final double snapOffset = controller.offset / scrollDistance > 0.5 ? scrollDistance : 0;
-
-              Future.microtask(
-                      () => controller.animateTo(snapOffset, duration: const Duration(milliseconds: 200), curve: Curves.linear));
-            }
             return false;
           },
           child: ScrollbarWrapper(
-            showScrollbar: kIsDesktop || kIsWeb,
+            showScrollbar: true,
             controller: controller,
             child: Column(
               children: [

@@ -4,7 +4,6 @@ import 'package:bluebubbles/app/layouts/setup/setup_view.dart';
 import 'package:bluebubbles/app/wrappers/stateful_boilerplate.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -55,28 +54,6 @@ class SyncSettings extends StatelessWidget {
                 ],
               ),
             ),
-            if (!kIsWeb)
-              Padding(
-                padding: const EdgeInsets.only(left: 40.0, right: 40.0, bottom: 20),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  mainAxisSize: MainAxisSize.max,
-                  children: [
-                    Text(
-                      "Save sync log to downloads",
-                      style: context.theme.textTheme.bodyLarge!.copyWith(color: context.theme.colorScheme.properOnSurface).copyWith(height: 1.5),
-                      textAlign: TextAlign.center,
-                    ),
-                    StatefulSwitch(
-                      parentController: controller,
-                      initial: controller.saveToDownloads,
-                      update: (newVal) {
-                        controller.saveToDownloads = newVal;
-                      },
-                    ),
-                  ],
-                ),
-              ),
           ],
         ),
       ),

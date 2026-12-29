@@ -5,12 +5,10 @@ import 'package:bluebubbles/app/layouts/conversation_view/widgets/message/popup/
 import 'package:bluebubbles/app/layouts/conversation_view/widgets/message/reaction/reaction_clipper.dart';
 import 'package:bluebubbles/app/wrappers/stateful_boilerplate.dart';
 import 'package:bluebubbles/helpers/helpers.dart';
-import 'package:bluebubbles/database/database.dart';
 import 'package:bluebubbles/database/models.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:defer_pointer/defer_pointer.dart';
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
@@ -47,26 +45,7 @@ class ReactionWidgetState extends OptimizedState<ReactionWidget> {
   void initState() {
     super.initState();
     updateObx(() {
-      if (!kIsWeb && widget.message != null) {
-        final messageQuery = Database.messages.query(Message_.id.equals(reaction.id!)).watch();
-        sub = messageQuery.listen((Query<Message> query) async {
-          final _message = await runAsync(() {
-            return Database.messages.get(reaction.id!);
-          });
-          if (_message != null) {
-            if (_message.guid != reaction.guid || _message.dateDelivered != reaction.dateDelivered) {
-              setState(() {
-                reaction = _message;
-              });
-            } else {
-              reaction = _message;
-            }
-            getActiveMwc(widget.message!.guid!)?.updateAssociatedMessage(reaction, updateHolder: false);
-          }
-        });
-
-        hasStream = true;
-      } else if (kIsWeb && widget.message != null) {
+      if (widget.message != null) {
         sub = WebListeners.messageUpdate.listen((tuple) {
           final _message = tuple.item1;
           final tempGuid = tuple.item2;
@@ -83,7 +62,6 @@ class ReactionWidgetState extends OptimizedState<ReactionWidget> {
 
   @override
   void dispose() {
-    if (!kIsWeb && hasStream) sub.cancel();
     super.dispose();
   }
 
@@ -256,7 +234,6 @@ class ReactionWidgetState extends OptimizedState<ReactionWidget> {
                                 // Remove the original message and notification
                                 Navigator.of(context).pop();
                                 Message.delete(reaction.guid!);
-                                await notif.clearFailedToSend(cm.activeChat!.chat.id!);
                                 getActiveMwc(reaction.associatedMessageGuid!)?.removeAssociatedMessage(reaction);
                                 // Re-send
                                 final selected = getActiveMwc(reaction.associatedMessageGuid!)!.message;
@@ -289,7 +266,6 @@ class ReactionWidgetState extends OptimizedState<ReactionWidget> {
                                 // Remove the message from the Bloc
                                 getActiveMwc(reaction.associatedMessageGuid!)?.removeAssociatedMessage(reaction);
                                 final chat = cm.activeChat!.chat;
-                                await notif.clearFailedToSend(chat.id!);
                                 // Get the "new" latest info
                                 List<Message> latest = Chat.getMessages(chat, limit: 1);
                                 chat.latestMessage = latest.first;
@@ -303,7 +279,6 @@ class ReactionWidgetState extends OptimizedState<ReactionWidget> {
                               ),
                               onPressed: () async {
                                 Navigator.of(context).pop();
-                                await notif.clearFailedToSend(cm.activeChat!.chat.id!);
                               },
                             )
                           ],

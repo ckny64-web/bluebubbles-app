@@ -12,7 +12,6 @@ import 'package:bluebubbles/utils/logger/logger.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_acrylic/window_effect.dart';
 import 'package:get/get.dart';
 
 class ConversationView extends StatefulWidget {
@@ -101,21 +100,17 @@ class ConversationViewState extends OptimizedState<ConversationView> {
               controller.updateWidgets<ConversationTextField>(null);
               return;
             }
-            if (ls.isBubble) {
-              SystemNavigator.pop();
-            }
             controller.close();
-            if (ls.isBubble) return;
             return Navigator.of(context).pop();
           },
           child: SafeArea(
             top: false,
             bottom: false,
             child: Scaffold(
-              backgroundColor: ss.settings.windowEffect.value != WindowEffect.disabled ? Colors.transparent : context.theme.colorScheme.background,
+              backgroundColor: context.theme.colorScheme.background,
               extendBodyBehindAppBar: true,
               appBar: PreferredSize(
-                  preferredSize: Size(ns.width(context), (kIsDesktop ? (!iOS ? 25 : 5) : 0) + 90 * (iOS ? ss.settings.avatarScale.value : 0) + (!iOS ? kToolbarHeight : 0)),
+                  preferredSize: Size(ns.width(context), (0) + 90 * (iOS ? ss.settings.avatarScale.value : 0) + (!iOS ? kToolbarHeight : 0)),
                   child: iOS
                   ? CupertinoHeader(controller: controller)
                   : MaterialHeader(controller: controller) as PreferredSizeWidget),

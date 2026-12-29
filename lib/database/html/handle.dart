@@ -2,7 +2,6 @@ import 'package:bluebubbles/helpers/helpers.dart';
 import 'package:bluebubbles/database/html/contact.dart';
 import 'package:bluebubbles/database/html/objectbox.dart';
 import 'package:bluebubbles/services/services.dart';
-import 'package:collection/collection.dart';
 import 'package:dice_bear/dice_bear.dart';
 import 'package:faker/faker.dart' hide Image;
 import 'package:flutter/widgets.dart' show Widget;

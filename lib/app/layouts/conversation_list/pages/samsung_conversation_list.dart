@@ -12,7 +12,6 @@ import 'package:bluebubbles/services/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_acrylic/flutter_acrylic.dart';
 import 'package:get/get.dart';
 
 class SamsungConversationList extends StatefulWidget {
@@ -28,19 +27,13 @@ class _SamsungConversationListState extends OptimizedState<SamsungConversationLi
   bool get showArchived => widget.parentController.showArchivedChats;
   bool get showUnknown => widget.parentController.showUnknownSenders;
   Color get backgroundColor =>
-      ss.settings.windowEffect.value == WindowEffect.disabled ? headerColor : Colors.transparent;
-  Color get _tileColor => ss.settings.windowEffect.value == WindowEffect.disabled ? tileColor : Colors.transparent;
+      headerColor;
+  Color get _tileColor => tileColor;
   ConversationListController get controller => widget.parentController;
 
   @override
   void initState() {
     super.initState();
-    // update widget when background color changes
-    if (kIsDesktop) {
-      ss.settings.windowEffect.listen((WindowEffect effect) {
-        setState(() {});
-      });
-    }
   }
 
   @override
@@ -68,18 +61,6 @@ class _SamsungConversationListState extends OptimizedState<SamsungConversationLi
         body: SafeArea(
           child: NotificationListener<ScrollEndNotification>(
             onNotification: (_) {
-              if (kIsWeb || kIsDesktop) return false;
-              final scrollDistance = context.height / 3 - 57;
-              if (controller.samsungScrollController.offset > 0 &&
-                  controller.samsungScrollController.offset < scrollDistance &&
-                  controller.samsungScrollController.offset !=
-                      controller.samsungScrollController.position.maxScrollExtent) {
-                final double snapOffset =
-                    controller.samsungScrollController.offset / scrollDistance > 0.5 ? scrollDistance : 0;
-
-                Future.microtask(() => controller.samsungScrollController
-                    .animateTo(snapOffset, duration: const Duration(milliseconds: 200), curve: Curves.linear));
-              }
               return false;
             },
             child: ScrollbarWrapper(

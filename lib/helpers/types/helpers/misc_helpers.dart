@@ -1,10 +1,7 @@
 import 'package:async_task/async_task.dart';
-import 'package:bluebubbles/helpers/types/constants.dart';
 import 'package:bluebubbles/utils/logger/task_logger.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:universal_io/io.dart';
 
 bool isNullOrEmpty(dynamic input) {
   if (input == null) return true;
@@ -49,14 +46,6 @@ Future<T?> createAsyncTask<T>(AsyncTask<List<dynamic>, T> task) async {
   await executor.execute(task);
   return task.result;
 }
-
-bool get kIsDesktop => (Platform.isWindows || Platform.isLinux || Platform.isMacOS) && !kIsWeb;
-
-bool get isSnap => !kIsWeb && Platform.isLinux && Platform.environment.containsKey('SNAP');
-
-bool get isFlatpak => !kIsWeb && Platform.isLinux && Platform.environment.containsKey('FLATPAK_ID');
-
-bool get isMsix => !kIsWeb && Platform.isWindows && Platform.resolvedExecutable.contains('WindowsApps') && Platform.resolvedExecutable.contains(msStorePackageName);
 
 /// From https://github.com/modulovalue/dart_intersperse/blob/master/lib/src/intersperse.dart
 Iterable<T> intersperse<T>(T element, Iterable<T> iterable) sync* {

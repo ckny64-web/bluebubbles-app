@@ -1,5 +1,4 @@
 import 'package:auto_size_text/auto_size_text.dart';
-import 'package:bluebubbles/app/components/avatars/contact_avatar_widget.dart';
 import 'package:bluebubbles/app/layouts/conversation_list/pages/search/search_view.dart';
 import 'package:bluebubbles/app/layouts/conversation_view/pages/conversation_view.dart';
 import 'package:bluebubbles/app/layouts/findmy/findmy_page.dart';
@@ -15,9 +14,7 @@ import 'package:bluebubbles/services/services.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_acrylic/flutter_acrylic.dart';
 import 'package:get/get.dart';
-import 'package:pull_down_button/pull_down_button.dart';
 
 class HeaderText extends StatelessWidget {
   const HeaderText({Key? key, required this.controller, this.fontSize});
@@ -70,13 +67,7 @@ class OverflowMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() {
-      if (ss.settings.skin.value == Skins.iOS && !(kIsDesktop || kIsWeb)) {
-        return CupertinoOverflowMenu(extraItems: extraItems, controller: controller);
-      }
-
-      return MaterialOverflowMenu(controller: controller, extraItems: extraItems);
-    });
+    return MaterialOverflowMenu(controller: controller, extraItems: extraItems);
   }
 }
 
@@ -94,7 +85,7 @@ class MaterialOverflowMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     return PopupMenuButton<int>(
       color: context.theme.colorScheme.properSurface.lightenOrDarken(ss.settings.skin.value == Skins.Samsung ? 20 : 0)
-          .withValues(alpha: ss.settings.windowEffect.value != WindowEffect.disabled ? 0.9 : 1),
+          .withValues(alpha: 1),
       shape: ss.settings.skin.value != Skins.Material ? const RoundedRectangleBorder(
         borderRadius: BorderRadius.all(
           Radius.circular(20.0),
@@ -158,14 +149,13 @@ class MaterialOverflowMenu extends StatelessWidget {
               style: context.textTheme.bodyLarge!.apply(color: context.theme.colorScheme.properOnSurface),
             ),
           ),
-          if (kIsWeb)
-            PopupMenuItem(
-              value: 4,
-              child: Text(
-                'Logout',
-                style: context.textTheme.bodyLarge!.apply(color: context.theme.colorScheme.properOnSurface),
-              ),
+          PopupMenuItem(
+            value: 4,
+            child: Text(
+              'Logout',
+              style: context.textTheme.bodyLarge!.apply(color: context.theme.colorScheme.properOnSurface),
             ),
+          ),
           if (extraItems)
             PopupMenuItem(
               value: 6,
@@ -215,117 +205,6 @@ class MaterialOverflowMenu extends StatelessWidget {
     );
   }
 }
-
-class CupertinoOverflowMenu extends StatelessWidget {
-  const CupertinoOverflowMenu({
-    super.key,
-    required this.extraItems,
-    required this.controller,
-  });
-
-  final bool extraItems;
-  final ConversationListController? controller;
-
-  @override
-  Widget build(BuildContext context) {
-    return PullDownButton(
-      routeTheme: PullDownMenuRouteTheme(
-        backgroundColor: context.theme.colorScheme.properSurface.withValues(alpha: 0.9)
-      ),
-      itemBuilder: (context) => [
-        PullDownMenuHeader(
-          title: ss.settings.userName.value,
-          icon: CupertinoIcons.chevron_right,
-          leadingBuilder: (context, constraints) {
-            return Container(constraints: constraints, child: ContactAvatarWidget(
-                size: 50,
-                preferHighResAvatar: true,
-                borderThickness: 0.1,
-                editable: false,
-                fontSize: 16,
-                contact: Contact(
-                  id: 'you',
-                  displayName: ss.settings.userName.value,
-                  emails: [ss.settings.iCloudAccount.value],
-                ),
-              )
-            );
-          },
-          subtitle: "Tap to open profile",
-          onTap: () => goToProfile(context),
-        ),
-        PullDownMenuDivider.large(color: context.theme.colorScheme.background.withValues(alpha: 0.5)),
-        PullDownMenuItem(
-          title: 'Mark All As Read',
-          icon: CupertinoIcons.check_mark_circled,
-          onTap: chats.markAllAsRead,
-        ),
-        PullDownMenuItem(
-          title: 'Archived',
-          icon: CupertinoIcons.archivebox,
-          onTap: () => goToArchived(context),
-        ),
-        if (ss.settings.filterUnknownSenders.value)
-          PullDownMenuItem(
-            title: 'Unknown Senders',
-            icon: CupertinoIcons.person_crop_circle_badge_xmark,
-            onTap: () => goToUnknownSenders(context),
-          ),
-        if (ss.isMinCatalinaSync)
-          PullDownMenuItem(
-            title: 'Find My',
-            icon: CupertinoIcons.location,
-            onTap: () => goToFindMy(context),
-          ),
-        if (extraItems)
-          PullDownMenuItem(
-            title: 'Search',
-            icon: CupertinoIcons.search,
-            onTap: () => goToSearch(context),
-          ),
-        if (extraItems && ss.settings.moveChatCreatorToHeader.value)
-          PullDownMenuItem(
-            title: 'New Chat',
-            icon: CupertinoIcons.plus,
-            onTap: () => controller?.openNewChatCreator(context)
-          ),
-        PullDownMenuItem(
-          title: 'Settings',
-          icon: CupertinoIcons.gear,
-          onTap: () => goToSettings(context),
-        ),
-        if (kIsWeb)
-          PullDownMenuItem(
-            title: 'Logout',
-            icon: CupertinoIcons.power,
-            onTap: () => logout(context),
-          ),
-      ],
-      buttonBuilder: (context, showMenu) => GestureDetector(
-        onTap: showMenu,
-        child: ThemeSwitcher(
-            iOSSkin: Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(40),
-                color: context.theme.colorScheme.properSurface,
-              ),
-              child: Icon(
-                Icons.more_horiz,
-                color: context.theme.colorScheme.properOnSurface,
-                size: 20,
-              ),
-            ),
-            materialSkin: const SizedBox.shrink(),
-            samsungSkin: const SizedBox.shrink()
-          )
-      ),
-    );
-  }
-}
-
-
 
 Future<void> goToSearch(BuildContext context) async {
   final current = ns.ratio(context);

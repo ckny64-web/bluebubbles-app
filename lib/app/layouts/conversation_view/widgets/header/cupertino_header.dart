@@ -7,7 +7,6 @@ import 'package:bluebubbles/app/components/avatars/contact_avatar_group_widget.d
 import 'package:bluebubbles/app/wrappers/theme_switcher.dart';
 import 'package:bluebubbles/app/wrappers/stateful_boilerplate.dart';
 import 'package:bluebubbles/helpers/helpers.dart';
-import 'package:bluebubbles/database/database.dart';
 import 'package:bluebubbles/database/models.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:flutter/cupertino.dart';
@@ -16,7 +15,6 @@ import 'package:gesture_x_detector/gesture_x_detector.dart';
 import 'package:flutter/material.dart' hide BackButton;
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:universal_io/io.dart';
 
 class CupertinoHeader extends StatelessWidget implements PreferredSizeWidget {
   const CupertinoHeader({Key? key, required this.controller});
@@ -70,35 +68,13 @@ class CupertinoHeader extends StatelessWidget implements PreferredSizeWidget {
                             alignment: Alignment.topLeft,
                             child: XGestureDetector(
                               supportTouch: true,
-                              onTap: !kIsDesktop
-                                  ? null
-                                  : (details) {
-                                      if (controller.inSelectMode.value) {
-                                        controller.inSelectMode.value = false;
-                                        controller.selected.clear();
-                                        return;
-                                      }
-                                      if (ls.isBubble) {
-                                        SystemNavigator.pop();
-                                        return;
-                                      }
-                                      controller.close();
-                                      if (Get.isSnackbarOpen) {
-                                        Get.closeAllSnackbars();
-                                      }
-                                      Navigator.of(context).pop();
-                                    },
+                              onTap: null,
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(10),
                                 onTap: () {
-                                  if (kIsDesktop) return;
                                   if (controller.inSelectMode.value) {
                                     controller.inSelectMode.value = false;
                                     controller.selected.clear();
-                                    return;
-                                  }
-                                  if (ls.isBubble) {
-                                    SystemNavigator.pop();
                                     return;
                                   }
                                   controller.close();
@@ -118,20 +94,9 @@ class CupertinoHeader extends StatelessWidget implements PreferredSizeWidget {
                         alignment: Alignment.center,
                         child: XGestureDetector(
                           supportTouch: true,
-                          onTap: !kIsDesktop
-                              ? null
-                              : (details) {
-                                  Navigator.of(context).push(
-                                    ThemeSwitcher.buildPageRoute(
-                                      builder: (context) => ConversationDetails(
-                                        chat: controller.chat,
-                                      ),
-                                    ),
-                                  );
-                                },
+                          onTap: null,
                           child: InkWell(
                             onTap: () {
-                              if (kIsDesktop) return;
                               Navigator.of(context).push(
                                 ThemeSwitcher.buildPageRoute(
                                   builder: (context) => ConversationDetails(
@@ -187,7 +152,7 @@ class CupertinoHeader extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Size get preferredSize =>
-      Size.fromHeight((Get.context!.orientation == Orientation.landscape && Platform.isAndroid ? 55 : 75) *
+      Size.fromHeight((75) *
           ss.settings.avatarScale.value);
 }
 
@@ -206,7 +171,6 @@ class _UnreadIconState extends OptimizedState<_UnreadIcon> {
 
   @override
   void dispose() {
-    if (!kIsWeb && hasStream) sub.cancel();
     super.dispose();
   }
 
@@ -289,48 +253,21 @@ class _ChatIconAndTitleState extends CustomState<_ChatIconAndTitle, void, Conver
     cachedGuid = controller.chat.guid;
 
     // run query after render has completed
-    if (!kIsWeb) {
-      updateObx(() {
-        final titleQuery = Database.chats.query(Chat_.guid.equals(controller.chat.guid)).watch();
-        sub = titleQuery.listen((Query<Chat> query) async {
-          final chat = await runAsync(() {
-            final cquery = Database.chats.query(Chat_.guid.equals(cachedGuid)).build();
-            return cquery.findFirst();
-          });
-
-          // If we don't find a chat, return
-          if (chat == null) return;
-
-          // check if we really need to update this widget
-          if (chat.displayName != cachedDisplayName || chat.handles.length != cachedParticipants.length) {
-            final newTitle = chat.getTitle();
-            if (newTitle != title) {
-              setState(() {
-                title = newTitle;
-              });
-            }
+    sub = WebListeners.chatUpdate.listen((chat) {
+      if (chat.guid == controller.chat.guid) {
+        // check if we really need to update this widget
+        if (chat.displayName != cachedDisplayName || chat.participants.length != cachedParticipants.length) {
+          final newTitle = chat.getTitle();
+          if (newTitle != title) {
+            setState(() {
+              title = newTitle;
+            });
           }
-          cachedDisplayName = chat.displayName;
-          cachedParticipants = chat.handles;
-        });
-      });
-    } else {
-      sub = WebListeners.chatUpdate.listen((chat) {
-        if (chat.guid == controller.chat.guid) {
-          // check if we really need to update this widget
-          if (chat.displayName != cachedDisplayName || chat.participants.length != cachedParticipants.length) {
-            final newTitle = chat.getTitle();
-            if (newTitle != title) {
-              setState(() {
-                title = newTitle;
-              });
-            }
-          }
-          cachedDisplayName = chat.displayName;
-          cachedParticipants = chat.participants;
         }
-      });
-    }
+        cachedDisplayName = chat.displayName;
+        cachedParticipants = chat.participants;
+      }
+    });
   }
 
   @override
@@ -381,18 +318,10 @@ class _ChatIconAndTitleState extends CustomState<_ChatIconAndTitle, void, Conver
       ]),
     ];
 
-    if (context.orientation == Orientation.landscape && Platform.isAndroid) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: children,
-      );
-    } else {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
-        children: children,
-      );
-    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      children: children,
+    );
   }
 }

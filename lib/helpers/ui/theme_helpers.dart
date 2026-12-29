@@ -2,9 +2,7 @@ import 'dart:math';
 
 import 'package:bluebubbles/helpers/helpers.dart';
 import 'package:bluebubbles/services/services.dart';
-import 'package:bluebubbles/utils/window_effects.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_acrylic/flutter_acrylic.dart';
 import 'package:get/get.dart';
 
 class HexColor extends Color {
@@ -117,12 +115,8 @@ mixin ThemeHelpers<T extends StatefulWidget> on State<T> {
   /// iOS skin [ListTile] subtitle [TextStyle]s
   TextStyle get iosSubtitle => context.theme.textTheme.labelLarge!.copyWith(
       color: ts.inDarkMode(context)
-          ? (ss.settings.windowEffect.value != WindowEffect.disabled
-              ? context.theme.colorScheme.properOnSurface
-              : context.theme.colorScheme.onBackground)
-          : (ss.settings.windowEffect.value != WindowEffect.disabled
-              ? context.theme.colorScheme.onBackground
-              : context.theme.colorScheme.properOnSurface),
+          ? (context.theme.colorScheme.onBackground)
+          : (context.theme.colorScheme.properOnSurface),
       fontWeight: FontWeight.w300);
 
   /// Material / Samsung skin [ListTile] subtitle [TextStyle]s
@@ -131,10 +125,10 @@ mixin ThemeHelpers<T extends StatefulWidget> on State<T> {
 
   Color get _headerColor => (ts.inDarkMode(context)
       ? context.theme.colorScheme.background
-      : context.theme.colorScheme.properSurface).withAlpha(ss.settings.windowEffect.value != WindowEffect.disabled ? 20 : 255);
+      : context.theme.colorScheme.properSurface).withAlpha(255);
 
   Color get _tileColor => (ts.inDarkMode(context) ? context.theme.colorScheme.properSurface : context.theme.colorScheme.background)
-      .withAlpha(ss.settings.windowEffect.value != WindowEffect.disabled ? 100 : 255);
+      .withAlpha(255);
 
   /// Header / background color on settings pages
   Color get headerColor => reverseMapping ? _tileColor : _headerColor;
@@ -144,13 +138,12 @@ mixin ThemeHelpers<T extends StatefulWidget> on State<T> {
 
   /// Whether or not to use tablet mode
   bool get showAltLayout =>
-      ss.settings.tabletMode.value && (!context.isPhone || context.width / context.height > 0.8) && context.width > 600 && !ls.isBubble;
+      ss.settings.tabletMode.value && (!context.isPhone || context.width / context.height > 0.8) && context.width > 600;
 
   bool get showAltLayoutContextless =>
       ss.settings.tabletMode.value &&
       (!Get.context!.isPhone || Get.context!.width / Get.context!.height > 0.8) &&
-      Get.context!.width > 600 &&
-      !ls.isBubble;
+      Get.context!.width > 600;
 
   bool get iOS => ss.settings.skin.value == Skins.iOS;
 
@@ -229,13 +222,7 @@ extension ColorHelpers on Color {
   }
 
   Color themeOpacity(BuildContext context) {
-    if (ss.settings.windowEffect.value == WindowEffect.disabled) return withValues(alpha: 1.0.obs.value);
-    if (!WindowEffects.dependsOnColor()) return withValues(alpha: 0.0.obs.value);
-    if (!ts.inDarkMode(context)) {
-      return withValues(alpha: ss.settings.windowEffectCustomOpacityLight.value);
-    } else {
-      return withValues(alpha: ss.settings.windowEffectCustomOpacityDark.value);
-    }
+    return withValues(alpha: 1.0.obs.value);
   }
 
   Color darkenAmount([double amount = .1]) {

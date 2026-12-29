@@ -1,5 +1,5 @@
 
-import 'package:universal_io/io.dart';
+import 'package:universal_html/html.dart' as html;
 
 import 'package:bluebubbles/app/layouts/settings/pages/server/oauth_panel.dart';
 import 'package:bluebubbles/app/layouts/settings/widgets/content/next_button.dart';
@@ -10,7 +10,6 @@ import 'package:bluebubbles/helpers/helpers.dart';
 import 'package:bluebubbles/services/services.dart';
 import 'package:bluebubbles/utils/logger/logger.dart';
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -73,7 +72,7 @@ class _FirebasePanelState extends OptimizedState<FirebasePanel> {
                     SettingsTile(
                       backgroundColor: tileColor,
                       title: "Open Firebase Console",
-                      subtitle: "${kIsDesktop || kIsWeb ? 'Click' : 'Tap'} to open the Firebase Console. Login to view your Firebase Project.",
+                      subtitle: "Click to open the Firebase Console. Login to view your Firebase Project.",
                       isThreeLine: true,
                       onTap: () async {
                         await launchUrl(Uri(scheme: "https", host: "console.firebase.google.com"), mode: LaunchMode.externalApplication);
@@ -95,7 +94,7 @@ class _FirebasePanelState extends OptimizedState<FirebasePanel> {
                   backgroundColor: tileColor,
                   children: [
                     Obx(() {
-                      final _enabled = (kIsDesktop || ss.settings.firstFcmRegisterDate.value != 0) && !ss.fcmData.isNull;
+                      final _enabled = (ss.settings.firstFcmRegisterDate.value != 0) && !ss.fcmData.isNull;
                       return SettingsTile(
                         backgroundColor: tileColor,
                         title: "Firebase Status",
@@ -209,12 +208,12 @@ class _FirebasePanelState extends OptimizedState<FirebasePanel> {
                     }),
                     Obx(() {
                       final _enabled = ss.settings.firstFcmRegisterDate.value != 0 && !ss.fcmData.isNull;
-                      if (_enabled && !isSnap) return const SizedBox.shrink();
+                      if (_enabled) return const SizedBox.shrink();
                       return const SettingsDivider();
                     }),
                     Obx(() {
                       final _enabled = ss.settings.firstFcmRegisterDate.value != 0 && !ss.fcmData.isNull;
-                      if (_enabled && !isSnap) return const SizedBox.shrink();
+                      if (_enabled) return const SizedBox.shrink();
 
                       return SettingsTile(
                         leading: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -257,42 +256,6 @@ class _FirebasePanelState extends OptimizedState<FirebasePanel> {
                         trailing: const NextButton()
                       );
                     }),
-                    if (!kIsDesktop && !kIsWeb)
-                      Obx(() {
-                        final _enabled = ss.settings.firstFcmRegisterDate.value != 0 && !ss.fcmData.isNull;
-                        if (!_enabled) return const SizedBox.shrink();
-                        return const SettingsDivider();
-                      }),
-                    if (!kIsDesktop && !kIsWeb)
-                      Obx(() {
-                      final _enabled = ss.settings.firstFcmRegisterDate.value != 0 && !ss.fcmData.isNull;
-                      if (!_enabled) return const SizedBox.shrink();
-
-                      return SettingsTile(
-                        backgroundColor: tileColor,
-                        title: "Re-register Device with Server",
-                        trailing: Obx(() => ss.settings.skin.value != Skins.Material ? Icon(
-                            ss.settings.skin.value != Skins.Material
-                                ? CupertinoIcons.refresh
-                                : Icons.refresh_outlined,
-                            color: context.theme.colorScheme.outline.withValues(alpha: 0.5),
-                            size: 18,
-                          ) : const SizedBox.shrink()),
-                        leading: const SettingsLeadingIcon(
-                          iosIcon: CupertinoIcons.device_phone_portrait,
-                          materialIcon: Icons.devices,
-                        ),
-                        onTap: () async {
-                          try {
-                            await fcm.registerDevice();
-                            showSnackbar("Device Registered", "Successfully re-registered device with server!");
-                          } catch (e, s) {
-                            Logger.error("Failed to re-register device with server", error: e, trace: s);
-                            showSnackbar("Error", "Failed to re-register device with server! Error: ${e.toString()}");
-                          }
-                        },
-                      );
-                    })
                   ],
                 ),
                 Obx(() {
@@ -392,18 +355,9 @@ class _FirebasePanelState extends OptimizedState<FirebasePanel> {
                                       // Clear the FCM data from the database, shared preferences, and locally
                                       await FCMData.deleteFcmData();
 
-                                      // Delete the Firebase FCM token
-                                      try {
-                                        if (fcm.token != null) {
-                                          await mcs.invokeMethod("firebase-delete-token");
-                                        }
-                                      } catch (e, s) {
-                                        Logger.error("Failed to delete Firebase FCM token", error: e, trace: s);
-                                      }
-
                                       ss.settings.firstFcmRegisterDate.value = 0;
                                       await ss.settings.saveOne('firstFcmRegisterDate');
-                                      exit(0);
+                                      html.window.location.reload();
                                     },
                                   ),
                                 ]

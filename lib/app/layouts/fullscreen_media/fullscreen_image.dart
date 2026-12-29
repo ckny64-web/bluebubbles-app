@@ -3,7 +3,6 @@ import 'dart:isolate';
 
 import 'package:bluebubbles/app/layouts/fullscreen_media/dialogs/metadata_dialog.dart';
 import 'package:bluebubbles/app/wrappers/stateful_boilerplate.dart';
-import 'package:bluebubbles/utils/share.dart';
 import 'package:bluebubbles/helpers/helpers.dart';
 import 'package:bluebubbles/app/wrappers/theme_switcher.dart';
 import 'package:bluebubbles/database/models.dart';
@@ -14,7 +13,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart' as intl;
 import 'package:photo_view/photo_view.dart';
-import 'package:universal_io/io.dart';
 
 class FullscreenImage extends StatefulWidget {
   FullscreenImage({
@@ -56,21 +54,14 @@ class _FullscreenImageState extends OptimizedState<FullscreenImage> with Automat
   }
 
   Future<void> initBytes() async {
-    if (kIsWeb || file.path == null) {
-      if (attachment.mimeType?.contains("image/tif") ?? false) {
-        final receivePort = ReceivePort();
-        await Isolate.spawn(unsupportedToPngIsolate, IsolateData(file, receivePort.sendPort));
-        // Get the processed image from the isolate.
-        final image = await receivePort.first as Uint8List?;
-        bytes = image;
-      } else {
-        bytes = file.bytes;
-      }
-    } else if (attachment.canCompress) {
-      bytes = await as.loadAndGetProperties(attachment, actualPath: file.path!);
-      // All other attachments can be held in memory as bytes
+    if (attachment.mimeType?.contains("image/tif") ?? false) {
+      final receivePort = ReceivePort();
+      await Isolate.spawn(unsupportedToPngIsolate, IsolateData(file, receivePort.sendPort));
+      // Get the processed image from the isolate.
+      final image = await receivePort.first as Uint8List?;
+      bytes = image;
     } else {
-      bytes = await File(file.path!).readAsBytes();
+      bytes = file.bytes;
     }
     setState(() {});
   }
@@ -116,23 +107,6 @@ class _FullscreenImageState extends OptimizedState<FullscreenImage> with Automat
                     await as.saveToDisk(widget.file);
                   },
                 ),
-                if (!kIsWeb && !kIsDesktop)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 20.0),
-                    child: FloatingActionButton(
-                      backgroundColor: context.theme.colorScheme.secondary,
-                      child: Icon(
-                        Icons.share_outlined,
-                        color: context.theme.colorScheme.onSecondary,
-                      ),
-                      onPressed: () async {
-                        if (widget.file.path == null) {
-                          return showSnackbar("Error", "Failed to find a path to share attachment!");
-                        }
-                        Share.files([widget.file.path!]);
-                      },
-                    ),
-                  ),
               ],
             )
           : null,
@@ -158,13 +132,6 @@ class _FullscreenImageState extends OptimizedState<FullscreenImage> with Automat
                         color: samsung ? Colors.white : context.theme.colorScheme.primary,
                       ),
                       label: 'Download'),
-                  if (!kIsWeb && !kIsDesktop)
-                    NavigationDestination(
-                        icon: Icon(
-                          iOS ? CupertinoIcons.share : Icons.share,
-                          color: samsung ? Colors.white : context.theme.colorScheme.primary,
-                        ),
-                        label: 'Share'),
                   if (iOS)
                     NavigationDestination(
                         icon: Icon(
@@ -184,12 +151,9 @@ class _FullscreenImageState extends OptimizedState<FullscreenImage> with Automat
                   if (value == 0) {
                     await as.saveToDisk(widget.file);
                   } else if (value == 1) {
-                    if (kIsWeb || kIsDesktop) return showMetadataDialog(widget.attachment, context);
-                    if (widget.file.path == null) return;
-                    Share.files([widget.file.path!]);
+                    return showMetadataDialog(widget.attachment, context);
                   } else if (value == 2) {
-                    if (kIsWeb || kIsDesktop) return refreshAttachment();
-                    showMetadataDialog(widget.attachment, context);
+                    return refreshAttachment();
                   } else if (value == 3) {
                     refreshAttachment();
                   }
@@ -250,7 +214,7 @@ class _FullscreenImageState extends OptimizedState<FullscreenImage> with Automat
                 opacity: showOverlay ? 1.0 : 0.0,
                 duration: const Duration(milliseconds: 125),
                 child: Container(
-                  height: kIsDesktop ? 80 : 100.0,
+                  height: 100.0,
                   width: ns.width(context),
                   color: context.theme.colorScheme.shadow.withValues(alpha: samsung ? 1 : 0.65),
                   child: SafeArea(
@@ -258,7 +222,7 @@ class _FullscreenImageState extends OptimizedState<FullscreenImage> with Automat
                     right: false,
                     bottom: false,
                     child: SizedBox(
-                      height: kIsDesktop ? 80 : 50,
+                      height: 50,
                       child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                         Row(
                           mainAxisSize: MainAxisSize.min,

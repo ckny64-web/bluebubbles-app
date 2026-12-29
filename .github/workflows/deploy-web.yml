@@ -31,7 +31,6 @@ jobs:
 
       - name: Build
         run: |
-          touch .env # declared as an asset, but gitignored
           flutter pub get --enforce-lockfile
           flutter build web --release --no-pub --base-href "/${GITHUB_REPOSITORY#*/}/"
 

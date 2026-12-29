@@ -10,16 +10,11 @@ import 'package:get/get.dart';
 import 'package:metadata_fetch/metadata_fetch.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:tuple/tuple.dart';
-import 'package:universal_io/io.dart';
 
 class Share {
   /// Share a file with other apps.
   static void files(List<String> filepaths) async {
-    if (kIsDesktop) {
-      showSnackbar("Unsupported", "Can't share files on desktop yet!");
-    } else {
-      await SharePlus.instance.share(ShareParams(files: filepaths.map((String path) => XFile(path)).toList()));
-    }
+    await SharePlus.instance.share(ShareParams(files: filepaths.map((String path) => XFile(path)).toList()));
   }
 
   /// Share text with other apps.
@@ -47,18 +42,12 @@ class Share {
                   style: Get.textTheme.bodyLarge,
                 ),
                 actions: [
-                  if (!kIsDesktop || !Platform.isLinux)
-                    TextButton(
-                        onPressed: () => Navigator.of(Get.context!, rootNavigator: true).pop(),
-                        child: Text("Cancel", style: context.theme.textTheme.bodyLarge!.copyWith(color: context.theme.colorScheme.primary))),
-                  if (!kIsDesktop || !Platform.isLinux)
-                    TextButton(
-                        onPressed: () async => await Geolocator.openLocationSettings(),
-                        child: Text("Open Settings", style: context.theme.textTheme.bodyLarge!.copyWith(color: context.theme.colorScheme.primary))),
-                  if (kIsDesktop && Platform.isLinux)
-                    TextButton(
-                        onPressed: () => Navigator.of(Get.context!, rootNavigator: true).pop(),
-                        child: Text("OK", style: context.theme.textTheme.bodyLarge!.copyWith(color: context.theme.colorScheme.primary))),
+                  TextButton(
+                      onPressed: () => Navigator.of(Get.context!, rootNavigator: true).pop(),
+                      child: Text("Cancel", style: context.theme.textTheme.bodyLarge!.copyWith(color: context.theme.colorScheme.primary))),
+                  TextButton(
+                      onPressed: () async => await Geolocator.openLocationSettings(),
+                      child: Text("Open Settings", style: context.theme.textTheme.bodyLarge!.copyWith(color: context.theme.colorScheme.primary))),
                 ],
               ));
       if (!_serviceEnabled) {
@@ -66,33 +55,31 @@ class Share {
       }
     }
 
-    if (!kIsDesktop || !Platform.isLinux) {
-      _permissionGranted = await Geolocator.checkPermission();
-      if (_permissionGranted == LocationPermission.denied) {
-        _permissionGranted = await Geolocator.requestPermission();
-      }
+    _permissionGranted = await Geolocator.checkPermission();
+    if (_permissionGranted == LocationPermission.denied) {
+      _permissionGranted = await Geolocator.requestPermission();
+    }
+    if (_permissionGranted == LocationPermission.denied || _permissionGranted == LocationPermission.deniedForever) {
+      await showDialog(
+          context: Get.context!,
+          builder: (context) => AlertDialog(
+                backgroundColor: Get.theme.colorScheme.properSurface,
+                title: Text("Location Permission", style: Get.textTheme.titleLarge),
+                content: Text(
+                  "BlueBubbles needs the Location permission to send Locations",
+                  style: Get.textTheme.bodyLarge,
+                ),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.of(Get.context!, rootNavigator: true).pop(),
+                      child: Text("Cancel", style: Get.textTheme.bodyLarge!.copyWith(color: Get.theme.colorScheme.primary))),
+                  TextButton(
+                      onPressed: () async => await Geolocator.openLocationSettings(),
+                      child: Text("Open Settings", style: Get.textTheme.bodyLarge!.copyWith(color: Get.theme.colorScheme.primary)))
+                ],
+              ));
       if (_permissionGranted == LocationPermission.denied || _permissionGranted == LocationPermission.deniedForever) {
-        await showDialog(
-            context: Get.context!,
-            builder: (context) => AlertDialog(
-                  backgroundColor: Get.theme.colorScheme.properSurface,
-                  title: Text("Location Permission", style: Get.textTheme.titleLarge),
-                  content: Text(
-                    "BlueBubbles needs the Location permission to send Locations",
-                    style: Get.textTheme.bodyLarge,
-                  ),
-                  actions: [
-                    TextButton(
-                        onPressed: () => Navigator.of(Get.context!, rootNavigator: true).pop(),
-                        child: Text("Cancel", style: Get.textTheme.bodyLarge!.copyWith(color: Get.theme.colorScheme.primary))),
-                    TextButton(
-                        onPressed: () async => await Geolocator.openLocationSettings(),
-                        child: Text("Open Settings", style: Get.textTheme.bodyLarge!.copyWith(color: Get.theme.colorScheme.primary)))
-                  ],
-                ));
-        if (_permissionGranted == LocationPermission.denied || _permissionGranted == LocationPermission.deniedForever) {
-          return;
-        }
+        return;
       }
     }
 
@@ -119,9 +106,7 @@ class Share {
     }
 
     bool send = false;
-    if (kIsDesktop || kIsWeb) {
-      cvc(chat).showingOverlays = true;
-    }
+    cvc(chat).showingOverlays = true;
     await showDialog(
         context: Get.context!,
         builder: (context) => FutureBuilder(
@@ -192,9 +177,7 @@ class Share {
                 ],
               );
             }));
-    if (kIsDesktop || kIsWeb) {
-      cvc(chat).showingOverlays = false;
-    }
+    cvc(chat).showingOverlays = false;
 
     if (!send) return;
     if (bytes == null) return;
