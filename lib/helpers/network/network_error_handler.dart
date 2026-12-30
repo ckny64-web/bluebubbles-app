@@ -26,3 +26,11 @@ Message handleSendError(dynamic error, Message m) {
 
   return m;
 }
+/// Get the reason that [handleSendError] stored in the guid of a failed message.
+///
+/// The guid is "error-{reason}-{random}", and the reason can contain dashes itself.
+String getSendErrorText(String guid) {
+  final start = guid.indexOf('-') + 1;
+  final end = guid.lastIndexOf('-');
+  return end > start ? guid.substring(start, end) : guid.substring(start);
+}
